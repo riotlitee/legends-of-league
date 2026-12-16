@@ -1,0 +1,20 @@
+---
+/** Marks an edition that is still being played, or that has ended but awaits its final results. */
+import type { EditionPhase } from "../lib/phase";
+
+interface Props {
+  phase: EditionPhase;
+}
+const { phase } = Astro.props;
+---
+
+{phase === "live" ? (
+  <span class="inline-flex shrink-0 items-center gap-1.5 rounded border border-loss px-1.5 py-0.5 text-xs font-semibold uppercase leading-none tracking-wide text-loss">
+    <span class="size-2 rounded-full bg-loss" aria-hidden="true" />
+    Live
+  </span>
+) : phase === "awaiting-results" ? (
+  <span class="inline-flex shrink-0 items-center rounded border border-border px-1.5 py-0.5 text-xs font-semibold uppercase leading-none tracking-wide text-muted">
+    Results pending
+  </span>
+) : null}

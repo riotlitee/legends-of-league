@@ -1,6 +1,7 @@
 /** Build-time access to the archive for pages. Loaded once per build. */
 import { type EditionBundle, idSlug, loadArchive, playerHandle, rulesetFor } from "@lol/data";
 import { withBase } from "./paths";
+import { type EditionPhase, editionPhase, lastImported } from "./phase";
 
 export const archive = loadArchive({
   dataDir: import.meta.env.LOL_DATA_DIR,
@@ -99,4 +100,17 @@ export function formatDate(value: string | null | undefined): string {
 export function dateRange(start?: string | null, end?: string | null): string {
   if (!start) return "—";
   return end && end !== start ? `${formatDate(start)} – ${formatDate(end)}` : formatDate(start);
+}
+
+/** Pages are dated by their build; the live sync rebuilds daily while an edition is underway. */
+export const BUILD_TIME = new Date();
+
+/** Where an edition stands as of this build (see `phase.ts`). */
+export function phase(bundle: EditionBundle): EditionPhase {
+  return editionPhase(bundle.edition, BUILD_TIME);
+}
+
+/** When the edition was last updated from the provider. */
+export function lastUpdated(bundle: EditionBundle): string | undefined {
+  return lastImported(bundle.provenance.records ?? []);
 }

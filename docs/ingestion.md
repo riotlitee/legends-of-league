@@ -115,8 +115,12 @@ rounds being drawn and places being decided all apply as ordinary updates.
 - When the event is over (every participant placed, every series played), the live import
   sets its status to `completed` in `data/editions.yaml` and re-imports it, so its records are
   promoted to `verified`. That PR is labelled `edition-completed`, assigned to the repository
-  owner, and never auto-merges: review the final results and merge it. Until it is merged the
-  site still shows the edition as live. The live sync pauses while it is open, so it is not
+  owner, and never auto-merges: review the final results and merge it.
+- If an edition is still `live` more than two days after its end date (the sync stalled, or its
+  `edition-completed` PR is waiting), the site shows it as **Results pending** with the date of
+  its last import, instead of claiming it is in progress. The live sync rebuilds the site daily
+  while an edition is live so that this takes effect, and its `overdue` job fails once a day
+  (06 UTC) until the edition is completed, so GitHub notifies you. The live sync pauses while it is open, so it is not
   superseded. From then on, changes need review like any other verified data. (Setting the
   status by hand and running an import does the same.)
 

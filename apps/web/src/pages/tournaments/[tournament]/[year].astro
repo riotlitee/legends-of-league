@@ -1,19 +1,23 @@
 ---
 import { type EditionBundle, editionStages, editionSummary, idSlug } from "@lol/data";
 import { StageBoard } from "../../../components/board/StageBoard";
-import LiveBadge from "../../../components/LiveBadge.astro";
+import PhaseBadge from "../../../components/PhaseBadge.astro";
 import StandingsTable from "../../../components/StandingsTable.astro";
 import TeamLink from "../../../components/TeamLink.astro";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import {
   archive,
   dateRange,
+  formatDate,
+  lastUpdated,
   paths,
+  phase,
   ruleset,
   teamLabels,
   tournamentName,
 } from "../../../lib/archive";
 import { withBase } from "../../../lib/paths";
+import { isUnderway } from "../../../lib/phase";
 
 export function getStaticPaths() {
   return archive.editions.map((bundle) => ({
@@ -39,7 +43,8 @@ const stages = editionStages(bundle, rules).map((stage) => ({
   ),
 }));
 const summary = editionSummary(bundle);
-const live = edition.status === "live";
+const editionPhase = phase(bundle);
+const underway = isUnderway(editionPhase);
 const gaps = bundle.provenance.gaps ?? [];
 
 function sourceLabel(url: string): string {
@@ -67,7 +72,7 @@ function sourceLabel(url: string): string {
   <header class="mb-8 space-y-2">
     <h1 class="flex flex-wrap items-center gap-x-3 gap-y-1 text-3xl font-bold tracking-tight sm:text-4xl">
       {edition.name}
-      {live && <LiveBadge />}
+      <PhaseBadge phase={editionPhase} />
     </h1>
     <p class="text-muted">
       {dateRange(edition.dates.start, edition.dates.end)} · {edition.participants.length} teams
@@ -78,7 +83,14 @@ function sourceLabel(url: string): string {
         event starts.
       </p>
     )}
-    {live && (
+    {editionPhase === "awaiting-results" && (
+      <p class="text-sm text-muted">
+        Ended {formatDate(edition.dates.end)}, but its final results haven't been imported yet, so
+        what follows may be incomplete. Last updated from Leaguepedia on{" "}
+        {formatDate(lastUpdated(bundle))}.
+      </p>
+    )}
+    {editionPhase === "live" && (
       <p class="text-sm text-muted">
         In progress. Results are imported from Leaguepedia several times an hour; upcoming matches
         appear once both teams are known, and places only once they are decided.
@@ -115,7 +127,7 @@ function sourceLabel(url: string): string {
         Format
       </a>
       <a class="btn btn-primary" href={withBase(`/simulate/#ed=${idSlug(edition.id)}`)}>
-        {live ? "Forecast the rest" : "Simulate this edition"}
+        {underway ? "Forecast the rest" : "Simulate this edition"}
       </a>
     </nav>
   </header>

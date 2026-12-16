@@ -71,7 +71,8 @@ jobs:
             echo "::warning::Paused until this is reviewed: $prs"
           fi
       # Auto-merges are made with the default token, whose pushes don't trigger the deploy
-      # workflow, so the latest main is deployed from here.
+      # workflow, so the latest main is deployed from here. Pages are dated by their build (an
+      # edition past its end shows "Results pending"), so main is also rebuilt daily.
       - name: Deploy main if it hasn't been
         if: steps.live.outputs.live == 'true'
         env:
@@ -79,11 +80,42 @@ jobs:
         run: |
           head=$(git rev-parse HEAD)
           # A failed or running deploy doesn't count, so a failed one is retried.
-          deployed=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy.yml --branch main \
-            --status success --limit 1 --json headSha --jq '.[0].headSha // ""')
+          read -r deployed at < <(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy.yml \
+            --branch main --status success --limit 1 --json headSha,createdAt \
+            --jq '.[0] // {} | "\(.headSha // "-") \(.createdAt // "1970-01-01T00:00:00Z")"')
           if [[ "$deployed" != "$head" ]]; then
             gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main
             echo "Dispatched a deploy of $head."
+          elif (( $(date -u +%s) - $(date -u -d "$at" +%s) > 86400 )); then
+            gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main
+            echo "Dispatched the daily rebuild of $head."
+          fi
+
+  # A live edition whose end date is long past has stalled: the sync is failing, or its
+  # edition-completed PR is waiting for review. Fail once a day, so GitHub notifies someone.
+  overdue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Any live edition past its end?
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          # Matches RESULTS_GRACE_DAYS in apps/web/src/lib/phase.ts.
+          cutoff=$(date -u -d "3 days ago" +%F)
+          overdue=$(jq -rs --arg cutoff "$cutoff" \
+            'map(select(.status == "live" and (.dates.end // "9999") <= $cutoff) | "\(.name) (ended \(.dates.end))") | join(", ")' \
+            data/tournaments/*/*/edition.json)
+          if [[ -z "$overdue" ]]; then
+            echo "No live edition is past its end."
+          elif [[ "$EVENT" == workflow_dispatch || "$(date -u +%H)" == 06 ]]; then
+            echo "::error::Still live after its end date: $overdue. Merge its edition-completed PR, or fix the sync."
+            exit 1
+          else
+            echo "::warning::Still live after its end date: $overdue."
           fi
 
   sync:
