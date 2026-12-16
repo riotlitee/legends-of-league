@@ -1,0 +1,50 @@
+---
+import type { PlayerTitles } from "@lol/data";
+import { paths, playerName, tournamentShortName } from "../../lib/archive";
+
+interface Props {
+  /** Players with the most titles, most first. */
+  players: PlayerTitles[];
+}
+
+const { players } = Astro.props;
+---
+
+<section aria-labelledby="players" class="space-y-3">
+  <h2 id="players" class="text-2xl font-semibold tracking-tight">
+    Most decorated players
+  </h2>
+  <p class="max-w-3xl text-sm text-muted">
+    Everyone on a champion's registered roster or with games for it, substitutes included; coaches
+    are not counted.
+  </p>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Most decorated players">
+    <table class="data-table" data-sortable>
+      <caption class="sr-only">Players with the most international titles</caption>
+      <thead>
+        <tr>
+          <th scope="col">Player</th>
+          <th scope="col" class="num">
+            Titles
+          </th>
+          <th scope="col">Won</th>
+        </tr>
+      </thead>
+      <tbody>
+        {players.map((row) => (
+          <tr>
+            <th scope="row" class="font-normal">
+              <a class="link" href={paths.player(row.player)}>
+                {playerName(row.player)}
+              </a>
+            </th>
+            <td class="num font-semibold">{row.wins.length}</td>
+            <td class="text-muted">
+              {row.wins.map((w) => `${tournamentShortName(w.tournament)} ${w.year}`).join(", ")}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</section>

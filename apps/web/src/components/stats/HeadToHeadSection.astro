@@ -1,0 +1,14 @@
+---
+import { withBase } from "../../lib/paths";
+import HeadToHead from "../../stats/HeadToHead";
+---
+
+<section aria-labelledby="head-to-head" class="space-y-3">
+  <h2 id="head-to-head" class="text-2xl font-semibold tracking-tight">
+    Head-to-head
+  </h2>
+  <HeadToHead client:visible dataUrl={withBase("/stats/meetings.json")} />
+  <noscript>
+    <p class="text-muted">The head-to-head tool needs JavaScript.</p>
+  </noscript>
+</section>

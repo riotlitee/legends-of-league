@@ -1,0 +1,67 @@
+---
+import type { OrganizationRecord } from "@lol/data";
+import { orgName, paths } from "../../lib/archive";
+import { MIN_SERIES, winRate } from "../../lib/stats";
+
+interface Props {
+  /** Organizations with enough series, best series win rate first. */
+  rows: OrganizationRecord[];
+}
+
+const { rows } = Astro.props;
+---
+
+<section aria-labelledby="win-rates" class="space-y-3">
+  <h2 id="win-rates" class="text-2xl font-semibold tracking-tight">
+    Win rates
+  </h2>
+  <p class="text-sm text-muted">
+    International series and games, for teams with at least {MIN_SERIES} series. Games are counted
+    from series scores, so they include the few games without a recorded scoreboard.
+  </p>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Win rates">
+    <table class="data-table" data-sortable>
+      <caption class="sr-only">International win rates by organization</caption>
+      <thead>
+        <tr>
+          <th scope="col">Team</th>
+          <th scope="col" class="num">
+            Events
+          </th>
+          <th scope="col" class="num">
+            Series
+          </th>
+          <th scope="col" class="num">
+            Series win rate
+          </th>
+          <th scope="col" class="num">
+            Games
+          </th>
+          <th scope="col" class="num">
+            Game win rate
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr>
+            <th scope="row" class="font-normal">
+              <a class="link" href={paths.org(row.org)}>
+                {orgName(row.org)}
+              </a>
+            </th>
+            <td class="num">{row.appearances}</td>
+            <td class="num">
+              {row.series.wins}–{row.series.losses}
+            </td>
+            <td class="num font-semibold">{winRate(row.series.wins, row.series.losses)}</td>
+            <td class="num">
+              {row.games.wins}–{row.games.losses}
+            </td>
+            <td class="num">{winRate(row.games.wins, row.games.losses)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</section>

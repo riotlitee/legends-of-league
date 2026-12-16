@@ -1,0 +1,59 @@
+---
+import type { CrossRegionRecord } from "@lol/data";
+import { MIN_SERIES_PER_YEAR, TREND_REGIONS, trendSeries, winRate, yearsIn } from "../../lib/stats";
+import { RegionTrend } from "../../stats/RegionTrend";
+
+interface Props {
+  /** Cross-region records, most series first; the chart shows the first few. */
+  crossRegion: CrossRegionRecord[];
+  /** First and last year in the archive. */
+  span: [number, number];
+}
+
+const { crossRegion, span } = Astro.props;
+const trend = trendSeries(crossRegion);
+---
+
+<h3 class="text-xl font-semibold">Win rate against other regions, by year</h3>
+<p class="max-w-3xl text-sm text-muted">
+  The {TREND_REGIONS} regions with the most cross-region series. A year is plotted when the region
+  played at least {MIN_SERIES_PER_YEAR} such series.
+</p>
+<RegionTrend client:visible series={trend} years={span} />
+<details>
+  <summary class="cursor-pointer text-sm">Show the numbers</summary>
+  <div class="table-scroll mt-2" tabindex="0" role="region" aria-label="Win rate by year">
+    <table class="data-table" data-sortable>
+      <caption class="sr-only">Cross-region series records by year</caption>
+      <thead>
+        <tr>
+          <th scope="col">Year</th>
+          {trend.map((s) => (
+            <th scope="col" class="num">
+              {s.label}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {yearsIn(span).map((year) => (
+          <tr>
+            <th scope="row" class="font-normal">
+              {year}
+            </th>
+            {crossRegion.slice(0, TREND_REGIONS).map((row) => {
+              const record = row.byYear[year];
+              return (
+                <td class="num">
+                  {record
+                    ? `${winRate(record.wins, record.losses)} (${record.wins}–${record.losses})`
+                    : "—"}
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</details>
