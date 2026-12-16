@@ -6,6 +6,8 @@ import {
   type StageSummary,
   type TeamId,
   type WinLoss,
+  bySchedule,
+  pairKey,
   replayTournament,
   summarizeStages,
 } from "@lol/sim";
@@ -50,8 +52,6 @@ export interface StageView extends Omit<StageSummary, "matches"> {
   matches: MatchView[];
 }
 
-const pairKey = (teams: readonly TeamId[]): string => [...teams].sort().join("|");
-
 /**
  * Stages as the verified replay sees them. The replay knows each match's real position
  * (bracket slot, Swiss round, group), which Leaguepedia's schedule labels do not encode reliably.
@@ -67,12 +67,14 @@ export function editionStages(bundle: EditionBundle, ruleset: Ruleset): StageVie
   const { result } = replayTournament(tournamentInput(bundle, ruleset), knownSeries(bundle), {
     inProgress: live,
   });
-  const remaining = [...bundle.series].sort(
-    (a, b) => (a.start ?? "").localeCompare(b.start ?? "") || a.number - b.number,
-  );
-  const find = (stage: string, teams: readonly TeamId[], played: boolean): Series | undefined => {
+  const remaining = [...bundle.series].sort(bySchedule);
+  const find = (
+    stage: string,
+    teams: readonly [TeamId, TeamId],
+    played: boolean,
+  ): Series | undefined => {
     const index = remaining.findIndex(
-      (s) => s.stage === stage && pairKey(s.teams) === pairKey(teams) && !!s.score === played,
+      (s) => s.stage === stage && pairKey(...s.teams) === pairKey(...teams) && !!s.score === played,
     );
     return index === -1 ? undefined : remaining.splice(index, 1)[0];
   };
