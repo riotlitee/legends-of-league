@@ -1,6 +1,6 @@
 from lol_ingest.identity import EntityStore
 from lol_ingest.providers.leaguepedia.fetch import Snapshot
-from lol_ingest.providers.leaguepedia.normalize import normalize
+from lol_ingest.providers.leaguepedia.normalize import NormalizedEdition, normalize
 from lol_ingest.registry import EditionSpec
 
 FINAL = "ser:worlds-2024-knockout-finals-01"
@@ -171,3 +171,118 @@ def test_games_with_unknown_match_ids_fall_back_to_teams_and_date(
     final_games = [g for g in result.data.games if g.series == FINAL]
     assert len(final_games) == 5
     assert sum(i.code == "game-matched-by-teams" for i in result.issues) == 5
+
+
+# Malformed provider rows are reported as issues, never a traceback and never a guessed value.
+
+
+def errors(result: NormalizedEdition) -> list[str]:
+    return [issue.code for issue in result.issues if issue.level == "error"]
+
+
+def test_team_name_without_a_slug_is_an_error(
+    snapshot: Snapshot, spec: EditionSpec, store: EntityStore
+) -> None:
+    row = next(r for r in snapshot.tables["teams"] if r["OverviewPage"] == "Bilibili Gaming")
+    row["Name"] = "哔哩哔哩"
+
+    result = normalize(snapshot, spec, store)
+
+    assert "team-id" in errors(result)
+    assert not any(team.name == "哔哩哔哩" for team in store.teams.values())
+    assert not any(org.name == "哔哩哔哩" for org in store.organizations.values())
+
+
+def test_page_names_differing_in_case_still_resolve(
+    snapshot: Snapshot, spec: EditionSpec, store: EntityStore
+) -> None:
+    for table in ("rosters", "matches"):
+        for row in snapshot.tables[table]:
+            row["OverviewPage"] = row["OverviewPage"].lower()
+
+    result = normalize(snapshot, spec, store)
+
+    assert errors(result) == []
+    assert len(result.data.series) == 3
+    teams = {p.team for p in result.data.edition.participants}
+    assert teams == {s.teams[i] for s in result.data.series for i in (0, 1)}
+
+
+def test_unreadable_tournament_date_is_an_error(
+    snapshot: Snapshot, spec: EditionSpec, store: EntityStore
+) -> None:
+    snapshot.tables["tournaments"][0]["DateStart"] = "3 October 2024"
+
+    result = normalize(snapshot, spec, store)
+
+    assert "tournament-date" in errors(result)
+
+
+def test_tournament_ending_before_it_starts_is_an_error(
+    snapshot: Snapshot, spec: EditionSpec, store: EntityStore
+) -> None:
+    for row in snapshot.tables["tournaments"]:
+        row["Date"] = "2024-01-01"
+
+    result = normalize(snapshot, spec, store)
+
+    assert "tournament-dates" in errors(result)
+
+
+def test_unreadable_times_are_left_empty_and_reported(
+    snapshot: Snapshot, spec: EditionSpec, store: EntityStore
+) -> None:
+    match = next(r for r in snapshot.tables["matches"] if "Finals" in r["MatchId"])
+    match["DateTimeUTC"] = "2024-11-02 2pm"
+    game = next(r for r in snapshot.tables["games"] if r["MatchId"] == match["MatchId"])
+    game["DateTimeUTC"] = "soon"
+
+    result = normalize(snapshot, spec, store)
+
+    assert errors(result) == []
+    warned = [i.message for i in result.issues if i.code == "time-invalid"]
+    assert len(warned) == 2
+    assert next(s for s in result.data.series if s.id == FINAL).start is None
+    assert (
+        next(g for g in result.data.games if g.external_refs[0].value == game["GameId"]).start
+        is None
+    )
+
+
+def test_records_the_model_rejects_are_errors(
+    snapshot: Snapshot, spec: EditionSpec, store: EntityStore
+) -> None:
+    final = next(r for r in snapshot.tables["matches"] if "Finals" in r["MatchId"])
+    final["Team1"] = final["Team2"]  # a team playing itself
+    play_in = next(r for r in snapshot.tables["games"] if "Play-In" in r["MatchId"])
+    play_in["NGameInMatch"] = "0"
+    swiss_game = next(r for r in snapshot.tables["games"] if "Main Event_Round" in r["GameId"])
+    stats = next(r for r in snapshot.tables["playerStats"] if r["GameId"] == swiss_game["GameId"])
+    stats["Kills"] = "-1"
+    snapshot.tables["results"][0]["Place"] = "3-2"
+
+    result = normalize(snapshot, spec, store)
+
+    assert {"series-invalid", "game-invalid", "stats-invalid", "placement-invalid"} <= set(
+        errors(result)
+    )
+
+
+def test_numbers_int_cannot_parse_are_unknown(
+    snapshot: Snapshot, spec: EditionSpec, store: EntityStore
+) -> None:
+    final = next(r for r in snapshot.tables["matches"] if "Finals" in r["MatchId"])
+    final["NMatchInTab"] = "²"
+    swiss_game = next(r for r in snapshot.tables["games"] if "Main Event_Round" in r["GameId"])
+    stats = next(r for r in snapshot.tables["playerStats"] if r["GameId"] == swiss_game["GameId"])
+    stats["Gold"] = "--3"
+
+    result = normalize(snapshot, spec, store)
+
+    assert ("series:" + final["MatchId"], "teams or match number not known yet") in [
+        (g.record, g.reason) for g in result.gaps
+    ]
+    assert FINAL not in {s.id for s in result.data.series}
+    swiss = [r for r in result.data.player_stats if r.game.startswith("game:worlds-2024-swiss")]
+    assert len(swiss) == 10
+    assert [r.gold is None for r in swiss].count(True) == 1

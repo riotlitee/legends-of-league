@@ -5,11 +5,15 @@ same pull request for review). Nothing is guessed: unknown values stay empty and
 """
 
 import html
+import math
 import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
+from typing import Any
+
+from pydantic import BaseModel, ValidationError
 
 from lol_ingest.edition_data import EditionData, Issue, record_key
 from lol_ingest.identity import EntityStore, IdentityError, slugify, strip_disambiguation
@@ -70,28 +74,36 @@ def _text(value: str) -> str | None:
 
 
 def _int(value: str) -> int | None:
-    return int(value) if value.strip().lstrip("-").isdigit() else None
+    # Not str.isdigit(): it accepts characters int() rejects ('²'), and lstrip("-") let '--3' in.
+    value = value.strip()
+    return int(value) if re.fullmatch(r"-?[0-9]+", value) else None
 
 
 def _float(value: str) -> float | None:
     try:
-        return float(value)
+        number = float(value)
     except ValueError:
         return None
+    return number if math.isfinite(number) else None
 
 
 def _date(value: str) -> date | None:
+    """Raises ValueError for a malformed date; callers report it."""
     return date.fromisoformat(value) if value else None
 
 
 def _datetime(value: str) -> datetime | None:
+    """Raises ValueError for a malformed time; callers report it."""
+    if not value:
+        return None
+    parsed = datetime.fromisoformat(value)
     # Leaguepedia stores schedule and game times in UTC without an offset.
-    return datetime.fromisoformat(value).replace(tzinfo=UTC) if value else None
+    return parsed.replace(tzinfo=UTC) if parsed.tzinfo is None else parsed.astimezone(UTC)
 
 
 def _duration(value: str) -> int | None:
     parts = value.split(":")
-    if not value or not all(part.isdigit() for part in parts):
+    if not value or not all(re.fullmatch(r"[0-9]+", part) for part in parts):
         return None
     seconds = 0
     for part in parts:
@@ -113,24 +125,30 @@ def _split(value: str, sep: str) -> list[str]:
     return [item.strip() for item in value.split(sep) if item.strip()]
 
 
+def _errors(error: ValidationError) -> str:
+    """A validation error on one line, for the report."""
+    return "; ".join(
+        f"{'.'.join(str(part) for part in item['loc']) or 'record'}: {item['msg']}"
+        for item in error.errors()
+    )
+
+
 class _Normalizer:
     def __init__(self, snapshot: Snapshot, spec: EditionSpec, store: EntityStore) -> None:
         self.tables = snapshot.tables
         self.spec = spec
         self.store = store
         self.out = NormalizedEdition(data=None)  # type: ignore[arg-type]  # set in run()
-        self.pages = {page.page: page for page in spec.leaguepedia.pages}
         # Cargo matches strings case-insensitively, and different tables link the same page
         # with different casing ('EasyLove' vs 'Easylove'), so lookups are case-folded.
+        self.pages = {page.page.casefold(): page for page in spec.leaguepedia.pages}
         self.team_meta = {row["OverviewPage"].casefold(): row for row in self.tables["teams"]}
         self.roster_meta = {row["Team"].casefold(): row for row in self.tables["rosters"]}
         self.redirects = {
             row["AllName"].casefold(): row["OverviewPage"] for row in self.tables["playerRedirects"]
         }
         self.player_meta = {row["OverviewPage"].casefold(): row for row in self.tables["players"]}
-        starts = [d for row in self.tables["tournaments"] if (d := _date(row["DateStart"]))]
-        ends = [d for row in self.tables["tournaments"] if (d := _date(row["Date"]))]
-        self.dates = DateRange(start=min(starts, default=None), end=max(ends, default=None))
+        self.dates = self.tournament_dates()
         self._team_cache: dict[str, str | None] = {}
         self._player_cache: dict[str, str | None] = {}
 
@@ -139,6 +157,45 @@ class _Normalizer:
 
     def gap(self, record: str, reason: str) -> None:
         self.out.gaps.append(Gap(record=record, reason=reason))
+
+    def build[M: BaseModel](self, code: str, ref: str, model: type[M], **fields: Any) -> M | None:
+        """A record from provider values the model rejects (a team playing itself, game 0, a
+        negative kill count) is an error naming the row, not a traceback."""
+        try:
+            return model(**fields)
+        except ValidationError as error:
+            self.issue("error", code, f"{ref}: {_errors(error)}")
+            return None
+
+    def tournament_dates(self) -> DateRange:
+        """The edition's dates span its pages'. A date that can't be read is an error: the range
+        of the remaining pages would be wrong, and regions are resolved by date."""
+        starts: list[date] = []
+        ends: list[date] = []
+        for row in self.tables["tournaments"]:
+            for field_name, found in (("DateStart", starts), ("Date", ends)):
+                try:
+                    if day := _date(row[field_name]):
+                        found.append(day)
+                except ValueError:
+                    page, value = row["OverviewPage"], row[field_name]
+                    self.issue("error", "tournament-date", f"{page}: {field_name} {value!r}")
+        dates = self.build(
+            "tournament-dates",
+            self.spec.leaguepedia.base_page,
+            DateRange,
+            start=min(starts, default=None),
+            end=max(ends, default=None),
+        )
+        return dates or DateRange()
+
+    def start_time(self, value: str, ref: str) -> datetime | None:
+        """A schedule or game time that can't be read is left empty and reported."""
+        try:
+            return _datetime(value)
+        except ValueError:
+            self.issue("warning", "time-invalid", f"{ref}: unreadable time {value!r}, left empty")
+            return None
 
     # -- identity ---------------------------------------------------------------------------
 
@@ -166,15 +223,22 @@ class _Normalizer:
         org_id = None
         if org_page:
             org_id = self.store.find("organizations", PROVIDER, "OrganizationPage", org_page)
-        if org_id is None:
-            org = Organization(
-                id=self.store.mint_id("org", name),
-                name=name,
-                external_refs=[_ref("OrganizationPage", org_page)] if org_page else [],
-            )
-            org_id = self.store.add("organizations", org).id
+        try:
+            # A name with nothing to slug ('???', or only non-Latin script) has no ID. Both IDs
+            # are minted before anything is added, so a failure leaves no orphan organization.
+            team_id = self.store.mint_id("team", name)
+            if org_id is None:
+                org = Organization(
+                    id=self.store.mint_id("org", name),
+                    name=name,
+                    external_refs=[_ref("OrganizationPage", org_page)] if org_page else [],
+                )
+                org_id = self.store.add("organizations", org).id
+        except IdentityError as error:
+            self.issue("error", "team-id", f"{page}: {error}")
+            return None
         team = TeamIdentity(
-            id=self.store.mint_id("team", name),
+            id=team_id,
             org=org_id,
             name=name,
             short_name=roster["Short"] or meta.get("Short") or None,
@@ -249,7 +313,7 @@ class _Normalizer:
             if row["IsNullified"] == "1":
                 self.issue("warning", "series-nullified", f"{match_id}: nullified, skipped")
                 continue
-            page = self.pages.get(row["OverviewPage"])
+            page = self.pages.get(row["OverviewPage"].casefold())
             stage = page.stage_for_tab(row["Tab"], _int(row["NMatchInTab"])) if page else None
             if stage is None:
                 self.issue(
@@ -278,7 +342,12 @@ class _Normalizer:
                 self.gap(f"series:{series_id}", "series in progress")
                 score1 = score2 = None
             mvp = row["MVP"]
-            series = Series(
+            start = self.start_time(row["DateTimeUTC"], match_id)
+            mvp_id = self.player(mvp) if mvp and mvp != "N/A" else None
+            series = self.build(
+                "series-invalid",
+                match_id,
+                Series,
                 id=series_id,
                 stage=stage,
                 round=row["Tab"],
@@ -289,11 +358,13 @@ class _Normalizer:
                 winner=winner,
                 forfeit=bool(row["FF"]),
                 tiebreaker=row["IsTiebreaker"] == "1",
-                start=_datetime(row["DateTimeUTC"]),
+                start=start,
                 patch=row["Patch"] or None,
-                mvp=self.player(mvp) if mvp and mvp != "N/A" else None,
+                mvp=mvp_id,
                 external_refs=[_ref("MatchId", match_id)],
             )
+            if series is None:
+                continue
             by_match[match_id] = series
             self.out.refs[record_key(series)] = match_id
         return by_match
@@ -305,8 +376,9 @@ class _Normalizer:
         assigned: dict[str, int] = defaultdict(int)
         for row in self.tables["games"]:
             game_ref = row["GameId"]
+            played = self.start_time(row["DateTimeUTC"], game_ref)
             series = series_by_match.get(row["MatchId"]) or self.series_for_unlinked_game(
-                row, series_by_match.values(), assigned
+                row, played, series_by_match.values(), assigned
             )
             number = _int(row["NGameInMatch"])
             if series is None or number is None:
@@ -325,7 +397,10 @@ class _Normalizer:
             refs = [_ref("GameId", game_ref)]
             if row["RiotPlatformGameId"]:
                 refs.append(_ref("RiotPlatformGameId", row["RiotPlatformGameId"]))
-            game = Game(
+            game = self.build(
+                "game-invalid",
+                game_ref,
+                Game,
                 id=game_id,
                 series=series.id,
                 number=number,
@@ -334,24 +409,29 @@ class _Normalizer:
                 winner=winner,
                 duration_seconds=_duration(row["Gamelength"]),
                 patch=row["Patch"] or None,
-                start=_datetime(row["DateTimeUTC"]),
+                start=played,
                 draft=draft,
                 external_refs=refs,
             )
+            if game is None:
+                continue
             by_game[game_ref] = game
             assigned[series.id] += 1
             self.out.refs[record_key(game)] = game_ref
         return by_game
 
     def series_for_unlinked_game(
-        self, row: Row, series: Iterable[Series], assigned: dict[str, int]
+        self,
+        row: Row,
+        played: datetime | None,
+        series: Iterable[Series],
+        assigned: dict[str, int],
     ) -> Series | None:
         """Some old scoreboards (Worlds 2011) use match IDs the schedule doesn't. Fall back to
         the series between the same teams on the same day that still has games unaccounted for."""
-        teams = {self.team(row["Team1"]), self.team(row["Team2"])}
-        played = _datetime(row["DateTimeUTC"])
         if played is None:
             return None
+        teams = {self.team(row["Team1"]), self.team(row["Team2"])}
         candidates = [
             s
             for s in series
@@ -420,31 +500,36 @@ class _Normalizer:
             if kills is None or deaths is None or assists is None:
                 self.issue("warning", "stats-kda", f"{row['GameId']}/{row['Link']}: missing KDA")
                 continue
-            stats.append(
-                PlayerGameStats(
-                    game=game.id,
-                    team=team,
-                    player=player,
-                    side=side,
-                    role=role,
-                    champion=row["Champion"],
-                    kills=kills,
-                    deaths=deaths,
-                    assists=assists,
-                    gold=_int(row["Gold"]),
-                    cs=_int(row["CS"]),
-                    damage_to_champions=_int(row["DamageToChampions"]),
-                    vision_score=_int(row["VisionScore"]),
-                    summoner_spells=_split(row["SummonerSpells"], ","),
-                    items=_split(row["Items"], ";"),
-                    trinket=row["Trinket"] or None,
-                    keystone=row["KeystoneRune"] or row["KeystoneMastery"] or None,
-                    primary_tree=row["PrimaryTree"] or None,
-                    secondary_tree=row["SecondaryTree"] or None,
-                    runes=_split(row["Runes"], ","),
-                )
+            ref = f"{row['GameId']}/{row['Link']}"
+            stat = self.build(
+                "stats-invalid",
+                ref,
+                PlayerGameStats,
+                game=game.id,
+                team=team,
+                player=player,
+                side=side,
+                role=role,
+                champion=row["Champion"],
+                kills=kills,
+                deaths=deaths,
+                assists=assists,
+                gold=_int(row["Gold"]),
+                cs=_int(row["CS"]),
+                damage_to_champions=_int(row["DamageToChampions"]),
+                vision_score=_int(row["VisionScore"]),
+                summoner_spells=_split(row["SummonerSpells"], ","),
+                items=_split(row["Items"], ";"),
+                trinket=row["Trinket"] or None,
+                keystone=row["KeystoneRune"] or row["KeystoneMastery"] or None,
+                primary_tree=row["PrimaryTree"] or None,
+                secondary_tree=row["SecondaryTree"] or None,
+                runes=_split(row["Runes"], ","),
             )
-            self.out.refs[record_key(stats[-1])] = f"{row['GameId']}/{row['Link']}"
+            if stat is None:
+                continue
+            stats.append(stat)
+            self.out.refs[record_key(stat)] = ref
             per_game[game.id] += 1
         for game in games_by_ref.values():
             if per_game[game.id] != 10:
@@ -477,14 +562,14 @@ class _Normalizer:
     def groups(self, series: list[Series]) -> list[GroupMember]:
         """Group draws from the wiki's group tables. A table is listed by page, not stage, and a
         page can hold several stages, so each group's stage is the one its teams played in."""
-        pages = {page.casefold(): page for page in self.pages}
         drawn: dict[tuple[str, str], dict[str, str]] = {}
         for row in self.tables.get("groups", []):
-            page = pages.get(row["OverviewPage"].casefold())
+            source = self.pages.get(row["OverviewPage"].casefold())
             raw = row["GroupDisplay"] or row["GroupName"]
             name = _group_name(raw)
-            if page is None:
+            if source is None:
                 continue
+            page = source.page
             if name is None:
                 self.issue("warning", "group-name", f"{page}: unrecognized group name {raw!r}")
                 continue
@@ -522,12 +607,17 @@ class _Normalizer:
             if team is None or not places:
                 self.issue("warning", "placement", f"{row['Team']}: place {row['Place']!r}")
                 continue
-            placement = Placement(
+            placement = self.build(
+                "placement-invalid",
+                f"{row['OverviewPage']}/{row['Team']}",
+                Placement,
                 team=team,
                 place_from=places[0],
                 place_to=places[-1],
                 prize_usd=_float(row["PrizeUSD"]),
             )
+            if placement is None:
+                continue
             placements.append(placement)
             self.out.refs[record_key(placement)] = f"{row['OverviewPage']}/{row['Team']}"
         return sorted(placements, key=record_key)
@@ -544,7 +634,11 @@ class _Normalizer:
             team = self.team(row["Team"])
             if team is None or team in participants:
                 continue
-            page = self.pages[row["OverviewPage"]]
+            page = self.pages.get(row["OverviewPage"].casefold())
+            if page is None:
+                where = f"{row['OverviewPage']}/{row['Team']}"
+                self.issue("error", "roster-page", f"{where}: page not in the registry")
+                continue
             fallback = page.stage or next(iter(page.tabs.values()))
             try:
                 region = self.store.region_for(PROVIDER, row["Region"], self.dates.start)
