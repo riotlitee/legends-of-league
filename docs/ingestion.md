@@ -9,11 +9,13 @@ published data.
 For each edition selected from [`data/editions.yaml`](../data/editions.yaml):
 
 1. **Fetch.** One snapshot of every Leaguepedia table the edition needs: schedule, games,
-   drafts, player stats, rosters, results, team and player metadata. Requests are throttled
+   drafts, player stats, rosters, group draws, results, team and player metadata. Requests are throttled
    and paged (500 rows per request) and retried with backoff on rate limits.
 2. **Normalize** into canonical records with stable IDs. Teams and players not yet in
    `data/entities/` are proposed as new entities in the same PR. Unknown values stay empty:
    Vikings Esports has no tag on Leaguepedia, so its `shortName` is absent rather than guessed.
+   Group draws (`TournamentGroups`) are matched to a stage by the series their teams played;
+   a group whose teams aren't decided yet, or haven't played, is recorded as a gap.
 3. **Validate.**
    - References: every team, player and region exists.
    - Series: the winner matches the score, Bo-N scores are complete, and game winners add up

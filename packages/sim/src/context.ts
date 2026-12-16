@@ -2,6 +2,7 @@ import type { MatchupModel } from "./model";
 import type { Rng } from "./rng";
 import { playSeries, winsNeeded } from "./series";
 import type {
+  Group,
   GroupsRequest,
   MatchSpec,
   PairingRequest,
@@ -23,6 +24,9 @@ export function must<T>(value: T | undefined, message: string): T {
 export function at<T>(items: readonly T[], index: number): T {
   return must(items.at(index), `index ${index} out of range (length ${items.length})`);
 }
+
+/** "A" for the first group, "B" for the second, and so on. */
+export const groupLetter = (index: number): string => String.fromCharCode(65 + index);
 
 export interface SimulationOptions {
   rng: Rng;
@@ -110,14 +114,23 @@ export class Context {
     return seeds;
   }
 
-  groups(request: GroupsRequest, draw: () => TeamId[][]): TeamId[][] {
+  /** The stage's groups, from the resolver or else from `draw` (named A, B, ... in order). */
+  groups(request: GroupsRequest, draw: () => TeamId[][]): Group[] {
     const fixed = this.resolver.groups?.(request);
     if (!fixed && this.strict) {
       throw new SimulationError(`${request.stage}: no group draw available`);
     }
-    const groups = fixed ?? draw();
-    if (groups.length !== request.count || groups.flat().length !== request.teams.length) {
+    const groups = fixed ?? draw().map((teams, index) => ({ name: groupLetter(index), teams }));
+    const teams = groups.flatMap((group) => group.teams);
+    if (
+      groups.length !== request.count ||
+      teams.length !== request.teams.length ||
+      !request.teams.every((team) => teams.includes(team))
+    ) {
       throw new SimulationError(`${request.stage}: expected ${request.count} groups of all teams`);
+    }
+    if (new Set(groups.map((group) => group.name)).size !== groups.length) {
+      throw new SimulationError(`${request.stage}: group names must be distinct`);
     }
     return groups;
   }

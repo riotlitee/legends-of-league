@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import type {
   Edition,
   Game,
+  GroupMember,
   Placement,
   PlayerGameStats,
   Provenance,
@@ -23,6 +24,8 @@ export interface EditionBundle {
   playerStats: PlayerGameStats[];
   rosters: RosterEntry[];
   placements: Placement[];
+  /** Group draws, for editions whose groups were drawn; empty otherwise. */
+  groups: GroupMember[];
   provenance: Provenance;
 }
 
@@ -39,6 +42,7 @@ export function loadEdition(directory: string): EditionBundle {
     playerStats: readJson(file("player-stats.json")),
     rosters: readJson(file("rosters.json")),
     placements: readJson(file("results.json")),
+    groups: existsSync(file("groups.json")) ? readJson(file("groups.json")) : [],
     provenance: readJson(file("provenance.json")),
   };
 }

@@ -13,7 +13,7 @@ import {
 } from "@lol/sim";
 import { type Entities, loadEntities } from "./entities";
 import { DATA_DIR, type EditionBundle, RULESETS_DIR, loadEditions, loadRulesets } from "./load";
-import { inProgress, knownSeries, tournamentInput } from "./sim";
+import { groupDraws, inProgress, knownSeries, tournamentInput } from "./sim";
 
 export interface Archive {
   editions: EditionBundle[];
@@ -66,6 +66,7 @@ export function editionStages(bundle: EditionBundle, ruleset: Ruleset): StageVie
   const live = inProgress(bundle);
   const { result } = replayTournament(tournamentInput(bundle, ruleset), knownSeries(bundle), {
     inProgress: live,
+    draws: groupDraws(bundle),
   });
   const remaining = [...bundle.series].sort(bySchedule);
   const find = (

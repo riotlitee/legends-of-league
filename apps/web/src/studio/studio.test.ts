@@ -64,6 +64,27 @@ describe("scenario setup", () => {
     expect(swiss.matches.every((m) => m.source === "simulated")).toBe(true);
   });
 
+  it("keeps the real group draw for the stage simulated from, but not before the event", () => {
+    const worlds2019 = buildPayload(
+      archive.editions.find((b) => b.edition.id === "ed:worlds-2019")!,
+    );
+    const drawn = new Map(
+      worlds2019.groupDraws.filter((d) => d.stage === "groups").map((d) => [d.team, d.group]),
+    );
+    expect(drawn.size).toBe(16);
+    const groupsOf = (from: string | null) =>
+      simulate({ ...defaultScenario("worlds-2019"), from }, worlds2019)
+        .stages.find((s) => s.id === "groups")!
+        .matches.flatMap((m) => m.teams.map((team) => [team, m.group]));
+
+    // Simulated from the group stage: real draw, real letters.
+    for (const [team, group] of groupsOf("groups")) expect(group).toBe(`Group ${drawn.get(team)}`);
+    // Simulated from the start: who reaches the groups varies, so the draw is random.
+    expect(groupsOf(null).some(([team, group]) => group !== `Group ${drawn.get(team!)}`)).toBe(
+      true,
+    );
+  });
+
   it("is reproducible from the seed", () => {
     const scenario = defaultScenario("worlds-2024");
     expect(simulate(scenario).result.matches).toEqual(simulate(scenario).result.matches);

@@ -1,6 +1,7 @@
 /** Adapters from the canonical dataset to simulation engine inputs. */
 import type {
   ActualSeries,
+  GroupDraw,
   Participant,
   RatedGame,
   Ruleset,
@@ -46,6 +47,11 @@ export function knownSeries(bundle: EditionBundle): ScheduledSeries[] {
     number: s.number,
     ...(s.score ? { score: s.score } : {}),
   }));
+}
+
+/** The recorded group draws. */
+export function groupDraws(bundle: EditionBundle): GroupDraw[] {
+  return bundle.groups.map(({ stage, group, team }) => ({ stage, group, team }));
 }
 
 /** Live and upcoming editions are still being played; only completed ones are final. */

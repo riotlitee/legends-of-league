@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   actualPlacements,
   actualSeries,
+  groupDraws,
   inProgress,
   knownSeries,
   loadEditions,
@@ -35,10 +36,19 @@ describe("historical replays", () => {
           const { result, unused } = replayTournament(
             tournamentInput(bundle, ruleset),
             actualSeries(bundle),
+            { draws: groupDraws(bundle) },
           );
 
           expect(unused).toEqual([]);
           expect(result.matches).toHaveLength(bundle.series.length);
+          const drawn = new Map(bundle.groups.map((g) => [`${g.stage}/${g.team}`, g.group]));
+          for (const match of result.matches.filter((m) => drawn.has(`${m.stage}/${m.teams[0]}`))) {
+            for (const team of match.teams) {
+              expect(match.group, `${match.label}: ${team}`).toBe(
+                drawn.get(`${match.stage}/${team}`),
+              );
+            }
+          }
           expect(Object.fromEntries(result.placements)).toEqual(
             Object.fromEntries(actualPlacements(bundle)),
           );
@@ -52,7 +62,7 @@ describe("historical replays", () => {
         const { result, unused } = replayTournament(
           tournamentInput(bundle, ruleset),
           knownSeries(bundle),
-          { inProgress: true },
+          { inProgress: true, draws: groupDraws(bundle) },
         );
 
         expect(unused).toEqual([]);

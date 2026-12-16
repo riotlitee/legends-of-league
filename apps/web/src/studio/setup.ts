@@ -1,5 +1,6 @@
 /** Turns a scenario into engine inputs. Shared by the page and the Monte Carlo worker. */
 import {
+  type GroupDraw,
   type MatchupModel,
   ReplayResolver,
   type Resolver,
@@ -15,8 +16,12 @@ import { NOW, type Scenario, pickKey } from "./scenario";
  * Real results for kept stages come first (and can't be overridden), then the user's picks;
  * everything else is simulated.
  */
-function scenarioResolver(series: ScheduledSeries[], picks: Record<string, string>): Resolver {
-  const replay = new ReplayResolver(series, { lenient: true });
+function scenarioResolver(
+  series: ScheduledSeries[],
+  draws: GroupDraw[],
+  picks: Record<string, string>,
+): Resolver {
+  const replay = new ReplayResolver(series, { lenient: true, draws });
   return {
     result: (match) => {
       const actual = replay.result(match);
@@ -29,7 +34,7 @@ function scenarioResolver(series: ScheduledSeries[], picks: Record<string, strin
     pairing: (request) => replay.pairing(request),
     groups: (request) => replay.groups(request),
     tiebreakerSeeds: (request) => replay.tiebreakerSeeds(request),
-    fork: () => scenarioResolver(series, picks),
+    fork: () => scenarioResolver(series, draws, picks),
   };
 }
 
@@ -49,12 +54,16 @@ export function setupScenario(payload: EditionPayload, scenario: Scenario): Scen
   const keptStages = new Set(stageIds.slice(0, Math.max(fromIndex, 0)));
   // Upcoming series' pairings are real too; picks can still decide their results.
   const known = now ? [...payload.actualSeries, ...payload.scheduledSeries] : payload.actualSeries;
+  // A stage's draw was made before it started, so the stage simulated from keeps it too. It
+  // only applies while the stage's teams are the ones drawn.
+  const drawn = new Set([...keptStages, ...(now || scenario.from === null ? [] : [scenario.from])]);
   const ratings = { ...payload.ratings, ...scenario.ratings };
   return {
     input: { ruleset: payload.ruleset, participants: payload.participants },
     model: eloModel(new Map(Object.entries(ratings))),
     resolver: scenarioResolver(
       known.filter((series) => keptStages.has(series.stage)),
+      payload.groupDraws.filter((draw) => drawn.has(draw.stage)),
       scenario.picks,
     ),
     ratings,
