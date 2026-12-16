@@ -4,7 +4,9 @@ Fandom rate-limits anonymous Cargo queries so heavily that they are unusable, so
 always logs in with a bot password (Special:BotPasswords, with Cargo rights).
 """
 
+import email.utils
 import hashlib
+import http.client
 import http.cookiejar
 import json
 import time
@@ -15,9 +17,14 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
+from lol_ingest.jsonio import write_text_atomic
+
 API_URL = "https://lol.fandom.com/api.php"
 USER_AGENT = "legends-of-league-ingest/0.1 (+https://github.com/zhenga8533/legends-of-league)"
 PAGE_SIZE = 500  # Cargo's maximum rows per request
+MAX_ROWS = 100_000  # far more than any one edition needs; stops a server that never ends a query
+MAX_BACKOFF = 60.0  # seconds, for our own exponential backoff
+MAX_RETRY_AFTER = 300.0  # seconds; a longer Retry-After is capped
 
 Row = dict[str, str]
 # (url, urlencoded POST body or None for GET) -> decoded JSON response
@@ -29,7 +36,27 @@ class LeaguepediaError(RuntimeError):
 
 
 class _RetryableError(LeaguepediaError):
-    pass
+    def __init__(self, message: str, *, retry_after: float | None = None) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
+class _SessionLost(LeaguepediaError):
+    """The API no longer sees us as logged in (`assert=user` failed)."""
+
+
+def retry_after_seconds(value: str | None, *, now: float | None = None) -> float | None:
+    """A Retry-After header (seconds, or an HTTP date) as seconds from now."""
+    if not value:
+        return None
+    value = value.strip()
+    if value.isdigit():
+        return float(value)
+    try:
+        when = email.utils.parsedate_to_datetime(value)
+    except (TypeError, ValueError):
+        return None
+    return max(0.0, when.timestamp() - (time.time() if now is None else now))
 
 
 def urllib_transport() -> Transport:
@@ -45,10 +72,23 @@ def urllib_transport() -> Transport:
                 return result
         except urllib.error.HTTPError as error:
             if error.code == 429 or error.code >= 500:
-                raise _RetryableError(f"HTTP {error.code} from {url}") from error
-            raise LeaguepediaError(f"HTTP {error.code} from {url}") from error
-        except (urllib.error.URLError, TimeoutError) as error:
+                raise _RetryableError(
+                    f"HTTP {error.code} from {API_URL}",
+                    retry_after=retry_after_seconds(
+                        error.headers.get("Retry-After") if error.headers else None
+                    ),
+                ) from error
+            raise LeaguepediaError(f"HTTP {error.code} from {API_URL}") from error
+        except (
+            urllib.error.URLError,
+            TimeoutError,
+            ConnectionError,
+            http.client.HTTPException,
+        ) as error:
             raise _RetryableError(f"network error: {error}") from error
+        except json.JSONDecodeError as error:
+            # A truncated response, or an HTML error page from the CDN.
+            raise _RetryableError(f"unreadable response: {error}") from error
 
     return send
 
@@ -115,18 +155,30 @@ class CargoClient:
             return cached
 
         rows: list[Row] = []
+        previous: list[Row] = []
         while True:
+            if rows and not order_by:
+                # Offsets into an unordered result can skip or repeat rows between pages.
+                raise LeaguepediaError(f"{tables}: more than {PAGE_SIZE} rows need an order_by")
+            if len(rows) >= MAX_ROWS:
+                raise LeaguepediaError(f"{tables}: more than {MAX_ROWS} rows; is the query right?")
             response = self._call({**params, "offset": str(len(rows))})
-            page = [item["title"] for item in response.get("cargoquery", [])]
-            rows.extend(
-                {alias: (page_row.get(alias) or "") for _, alias in columns} for page_row in page
-            )
+            page = [
+                {alias: (item["title"].get(alias) or "") for _, alias in columns}
+                for item in response.get("cargoquery", [])
+            ]
+            if page and page == previous:
+                raise LeaguepediaError(
+                    f"{tables}: the page at offset {len(rows)} repeats the one before it"
+                )
+            rows.extend(page)
+            previous = page
             if len(page) < PAGE_SIZE:
                 break
 
         if cache_file:
             cache_file.parent.mkdir(parents=True, exist_ok=True)
-            cache_file.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+            write_text_atomic(cache_file, json.dumps(rows, ensure_ascii=False))
         return rows
 
     def _cache_file(self, params: dict[str, str]) -> Path | None:
@@ -152,9 +204,18 @@ class CargoClient:
         self._logged_in = True
 
     def _call(self, params: dict[str, str]) -> dict[str, Any]:
-        if not self._logged_in:
-            self._login()
-        return self._request(params)
+        """A request as the logged-in user. `assert=user` makes the API refuse it if the session
+        has expired, instead of quietly answering as an anonymous (heavily rate-limited) user."""
+        for attempt in range(2):
+            if not self._logged_in:
+                self._login()
+            try:
+                return self._request({**params, "assert": "user"})
+            except _SessionLost:
+                if attempt == 1:
+                    raise
+                self._logged_in = False
+        raise AssertionError("unreachable")
 
     def _request(self, params: dict[str, str], *, post: bool = False) -> dict[str, Any]:
         body = urllib.parse.urlencode({**params, "format": "json"})
@@ -166,15 +227,24 @@ class CargoClient:
                 else:
                     response = self._transport(f"{API_URL}?{body}", None)
                 error = response.get("error")
-                if error and error.get("code") == "ratelimited":
-                    raise _RetryableError("Leaguepedia rate limit reached")
                 if error:
-                    raise LeaguepediaError(f"Leaguepedia API error {error.get('code')}: {error}")
+                    code = str(error.get("code", ""))
+                    if code == "ratelimited":
+                        raise _RetryableError("Leaguepedia rate limit reached")
+                    if code.startswith("internal_api_error"):
+                        # Database errors on Fandom's side, usually gone on a retry.
+                        raise _RetryableError(f"Leaguepedia internal error {code}")
+                    if code in ("assertuserfailed", "assertnameduserfailed"):
+                        raise _SessionLost("Leaguepedia session expired")
+                    raise LeaguepediaError(f"Leaguepedia API error {code}: {error}")
                 return response
-            except _RetryableError:
+            except _RetryableError as error:
                 if attempt == self._max_retries:
                     raise
-                self._sleep(min(2 ** (attempt + 1), 60))
+                delay = min(2.0 ** (attempt + 1), MAX_BACKOFF)
+                if error.retry_after is not None:
+                    delay = min(max(delay, error.retry_after), MAX_RETRY_AFTER)
+                self._sleep(delay)
         raise AssertionError("unreachable")
 
     def _throttle(self) -> None:
