@@ -11,9 +11,11 @@ permissions:
   contents: read
 
 # One run per PR or branch: a new push cancels the run it replaces, and closing a PR (such as a
-# data PR superseded by a newer import) cancels its run.
+# data PR superseded by a newer import) cancels its run. PR runs are grouped by PR number: a
+# merged PR's `closed` event carries the base branch's ref, so grouping by ref would cancel the
+# CI of the merge commit on main.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || github.ref }}
   cancel-in-progress: true
 
 jobs:
