@@ -1,7 +1,6 @@
 [
 {"team":"team:anyone-s-legend","player":"player:bigwei","role":"coach"},
 {"team":"team:anyone-s-legend","player":"player:breathe","role":"top"},
-{"team":"team:anyone-s-legend","player":"player:despa1r","role":"coach"},
 {"team":"team:anyone-s-legend","player":"player:hope-wang-jie","role":"bot"},
 {"team":"team:anyone-s-legend","player":"player:kael-kim-jin-hong","role":"support"},
 {"team":"team:anyone-s-legend","player":"player:shanks","role":"mid"},
@@ -11,7 +10,6 @@
 {"team":"team:bilibili-gaming","player":"player:bin-chen-ze-bin","role":"top"},
 {"team":"team:bilibili-gaming","player":"player:chieh","role":"coach"},
 {"team":"team:bilibili-gaming","player":"player:daeny","role":"coach"},
-{"team":"team:bilibili-gaming","player":"player:flandre","role":"top"},
 {"team":"team:bilibili-gaming","player":"player:knight-zhuo-ding","role":"mid"},
 {"team":"team:bilibili-gaming","player":"player:on","role":"support"},
 {"team":"team:bilibili-gaming","player":"player:viper-park-do-hyeon","role":"bot"},
@@ -108,7 +106,6 @@
 {"team":"team:movistar-koi","player":"player:alvaro-alvaro-fernandez","role":"support"},
 {"team":"team:movistar-koi","player":"player:elyoya","role":"jungle"},
 {"team":"team:movistar-koi","player":"player:inde","role":"coach"},
-{"team":"team:movistar-koi","player":"player:independent","role":"coach"},
 {"team":"team:movistar-koi","player":"player:jojopyun","role":"mid"},
 {"team":"team:movistar-koi","player":"player:melzhet","role":"coach"},
 {"team":"team:movistar-koi","player":"player:myrwn","role":"top"},
