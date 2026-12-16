@@ -4,3 +4,10 @@ packages:
 
 # Supply-chain guard: don't resolve package versions published less than 7 days ago.
 minimumReleaseAge: 10080
+
+overrides:
+  # css-what < 8.1 has advisories (GHSA-4x64-245j-54h4 and others); svgo, through Astro, still
+  # asks for ^7. It only parses this repo's own SVGs at build, and 8.1 builds the site byte for
+  # byte the same. Drop this once svgo accepts ^8.1.
+  "svgo>css-what": "^8.1.0"
+  "css-select@6>css-what": "^8.1.0"
