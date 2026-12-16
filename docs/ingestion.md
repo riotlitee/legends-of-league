@@ -31,7 +31,8 @@ For each edition selected from [`data/editions.yaml`](../data/editions.yaml):
    | Record the provider no longer returns | **blocked**, kept           | removed        |
 
    Records of completed editions are `verified`; records of upcoming or live editions are
-   `provisional`. Blocked changes are listed in the report and labelled on the PR.
+   `provisional`. Blocked changes are listed in the report and labelled on the PR. They are
+   never written, so the rest of the import is unaffected.
 
 5. **Write** atomically. The edition is written to a staging directory and swapped into place,
    along with a log in `data/_meta/import-runs/`. Output is deterministic, so re-running against
@@ -79,8 +80,13 @@ not count as the PR's required checks. A GitHub App (the `DATA_BOT_APP_ID` varia
 secret) is used instead when configured.
 
 With auto-merge on, the PR merges itself once CI passes, but only if the report's
-`autoMergeSafe` is true: no errors, no blocked changes and nothing forced. Anything else waits
-for review.
+`autoMergeSafe` is true: no errors, nothing forced, no edition finished, and no blocked changes
+on a completed edition. Anything else waits for review and is assigned to the repository owner.
+
+Blocked changes on a live or upcoming edition don't hold up the merge: they are left out of the
+files, reported again on every run, and listed on the `edition-completed` PR, which is where to
+resolve them (with `force`, once the provider is confirmed right). Holding the live PRs for them
+instead stalled Worlds 2026 from its quarterfinals to its final.
 
 ## Live events
 
@@ -108,8 +114,13 @@ rounds being drawn and places being decided all apply as ordinary updates.
   The site, its live forecast included, is at most about half an hour behind the data.
 - When the event is over (every participant placed, every series played), the live import
   sets its status to `completed` in `data/editions.yaml` and re-imports it, so its records are
-  promoted to `verified`. That PR is labelled `edition-completed` and never auto-merges: review
-  the final results and merge it. The live sync pauses while it is open, so it is not
+  promoted to `verified`. That PR is labelled `edition-completed`, assigned to the repository
+  owner, and never auto-merges: review the final results and merge it.
+- If an edition is still `live` more than two days after its end date (the sync stalled, or its
+  `edition-completed` PR is waiting), the site shows it as **Results pending** with the date of
+  its last import, instead of claiming it is in progress. The live sync rebuilds the site daily
+  while an edition is live so that this takes effect, and its `overdue` job fails once a day
+  (06 UTC) until the edition is completed, so GitHub notifies you. The live sync pauses while it is open, so it is not
   superseded. From then on, changes need review like any other verified data. (Setting the
   status by hand and running an import does the same.)
 

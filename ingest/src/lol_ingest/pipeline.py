@@ -114,7 +114,7 @@ def _finished(report: EditionReport) -> bool:
 def _run_edition(
     spec: EditionSpec, options: RunOptions, fetch: Fetch, store: EntityStore, now: datetime
 ) -> EditionReport:
-    report = EditionReport(edition=spec.slug, operation=options.operation)
+    report = EditionReport(edition=spec.slug, operation=options.operation, status=spec.status)
     directory = edition_dir(options.data_dir, spec.tournament, spec.year)
     existing = load_edition(directory)
 

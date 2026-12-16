@@ -1,10 +1,11 @@
 ---
 import { editionSummary, idSlug } from "@lol/data";
 import type { Tournament } from "@lol/schema";
-import LiveBadge from "../../../components/LiveBadge.astro";
+import PhaseBadge from "../../../components/PhaseBadge.astro";
 import TeamLink from "../../../components/TeamLink.astro";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
-import { archive, dateRange, editionsNewestFirst, paths } from "../../../lib/archive";
+import { archive, dateRange, editionsNewestFirst, paths, phase } from "../../../lib/archive";
+import { isUnderway } from "../../../lib/phase";
 import { withBase } from "../../../lib/paths";
 
 export function getStaticPaths() {
@@ -68,8 +69,8 @@ const editions = editionsNewestFirst.filter((b) => b.edition.tournament === tour
                 <td>
                   {summary.champion ? (
                     <TeamLink team={summary.champion} />
-                  ) : bundle.edition.status === "live" ? (
-                    <LiveBadge />
+                  ) : isUnderway(phase(bundle)) ? (
+                    <PhaseBadge phase={phase(bundle)} />
                   ) : (
                     "—"
                   )}

@@ -1,9 +1,9 @@
 ---
 import { editionSummary } from "@lol/data";
-import LiveBadge from "../../components/LiveBadge.astro";
+import PhaseBadge from "../../components/PhaseBadge.astro";
 import TeamLink from "../../components/TeamLink.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { archive, editionsNewestFirst, paths } from "../../lib/archive";
+import { archive, editionsNewestFirst, paths, phase } from "../../lib/archive";
 
 // Oldest tournament first (Worlds, MSI, First Stand), as on the stats page.
 const tournaments = [...archive.entities.tournaments.values()]
@@ -38,11 +38,7 @@ const tournaments = [...archive.entities.tournaments.values()]
                   <a class="link" href={paths.edition(bundle)}>
                     {bundle.edition.year}
                   </a>
-                  {champion ? (
-                    <TeamLink team={champion} />
-                  ) : (
-                    bundle.edition.status === "live" && <LiveBadge />
-                  )}
+                  {champion ? <TeamLink team={champion} /> : <PhaseBadge phase={phase(bundle)} />}
                 </li>
               );
             })}

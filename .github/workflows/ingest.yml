@@ -225,13 +225,19 @@ jobs:
             if [[ "$(jq '.autoMergeSafe' .cache/reports/report.json)" == true ]]; then
               gh pr merge "$url" --auto --squash
             else
-              echo "::warning::Not auto-merging: the report has errors, blocked or forced changes."
+              echo "::warning::Not auto-merging: the report has errors, a finished edition, or blocked or forced changes."
+              # Nobody watches a scheduled run, and the live sync pauses on a finished edition's
+              # PR until it is merged, so ask the repository owner to review it.
+              gh pr edit "$url" --add-assignee "$GITHUB_REPOSITORY_OWNER" ||
+                echo "::warning::Couldn't assign $url to $GITHUB_REPOSITORY_OWNER; review it by hand."
             fi
           fi
 
-          # Older open PRs for the same selection are superseded by this one.
-          gh pr list --state open --json number,headRefName \
-            --jq ".[] | select(.headRefName | startswith(\"data/${slug}-\")) | select(.headRefName != \"${branch}\") | .number" |
+          # Older open PRs for the same selection are superseded by this one, except a finished
+          # edition's, which waits for review (a manual run with status live shares its slug).
+          gh pr list --state open --limit 200 --json number,headRefName,labels \
+            --jq ".[] | select(.headRefName | startswith(\"data/${slug}-\")) | select(.headRefName != \"${branch}\")
+              | select(all(.labels[]; .name != \"edition-completed\")) | .number" |
           while read -r number; do
             gh pr close "$number" --delete-branch --comment "Superseded by $url"
           done

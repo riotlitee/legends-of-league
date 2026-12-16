@@ -1,12 +1,22 @@
 ---
 import { editionSummary, idSlug } from "@lol/data";
-import LiveBadge from "../components/LiveBadge.astro";
+import PhaseBadge from "../components/PhaseBadge.astro";
 import TeamLink from "../components/TeamLink.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { archive, dateRange, editionsNewestFirst, paths } from "../lib/archive";
+import {
+  archive,
+  dateRange,
+  editionsNewestFirst,
+  formatDate,
+  lastUpdated,
+  paths,
+  phase,
+} from "../lib/archive";
 import { withBase } from "../lib/paths";
 
-const live = archive.editions.filter((bundle) => bundle.edition.status === "live");
+const live = archive.editions.filter((bundle) => phase(bundle) === "live");
+/** Ended, but the final results haven't been imported yet. */
+const awaiting = archive.editions.filter((bundle) => phase(bundle) === "awaiting-results");
 /** The rest are a click away on the tournaments page. */
 const RECENT_EDITIONS = 6;
 const recent = editionsNewestFirst
@@ -50,7 +60,7 @@ const totals = {
               <a class="hover:text-accent" href={paths.edition(bundle)}>
                 {bundle.edition.name}
               </a>
-              <LiveBadge />
+              <PhaseBadge phase="live" />
             </h3>
             <p class="text-sm text-muted">
               {dateRange(bundle.edition.dates.start, bundle.edition.dates.end)} ·{" "}
@@ -64,6 +74,31 @@ const totals = {
               <a class="link" href={withBase(`/simulate/#ed=${idSlug(bundle.edition.id)}`)}>
                 Forecast the rest
               </a>
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  {awaiting.length > 0 && (
+    <section aria-labelledby="awaiting" class="space-y-3 py-4">
+      <h2 id="awaiting" class="text-2xl font-semibold tracking-tight">
+        Awaiting final results
+      </h2>
+      <ul class="grid gap-4 md:grid-cols-2">
+        {awaiting.map((bundle) => (
+          <li class="card space-y-2 p-4">
+            <h3 class="flex flex-wrap items-center gap-2 font-semibold">
+              <a class="hover:text-accent" href={paths.edition(bundle)}>
+                {bundle.edition.name}
+              </a>
+              <PhaseBadge phase="awaiting-results" />
+            </h3>
+            <p class="text-sm text-muted">
+              Ended {formatDate(bundle.edition.dates.end)} · last updated{" "}
+              {formatDate(lastUpdated(bundle))} · {bundle.series.filter((s) => s.score).length} of{" "}
+              {bundle.series.length} scheduled series recorded
             </p>
           </li>
         ))}

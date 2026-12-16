@@ -254,6 +254,12 @@ class _Normalizer:
                 continue
             seen.add(series_id)
             score1, score2 = _int(row["Team1Score"]), _int(row["Team2Score"])
+            winner = {"1": team1, "2": team2}.get(row["Winner"])
+            # Leaguepedia updates the score game by game during a live series; a partial score
+            # (1-2 in a Bo5) is not a result, and the replay rejects it.
+            if winner is None and (score1 is not None or score2 is not None):
+                self.gap(f"series:{series_id}", "series in progress")
+                score1 = score2 = None
             mvp = row["MVP"]
             series = Series(
                 id=series_id,
@@ -263,7 +269,7 @@ class _Normalizer:
                 best_of=_int(row["BestOf"]) or 1,
                 teams=(team1, team2),
                 score=(score1, score2) if score1 is not None and score2 is not None else None,
-                winner={"1": team1, "2": team2}.get(row["Winner"]),
+                winner=winner,
                 forfeit=bool(row["FF"]),
                 tiebreaker=row["IsTiebreaker"] == "1",
                 start=_datetime(row["DateTimeUTC"]),
