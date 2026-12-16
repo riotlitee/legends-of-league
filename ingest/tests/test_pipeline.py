@@ -1,9 +1,14 @@
+import hashlib
+import json
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
+from lol_ingest import cli
+from lol_ingest.cli import build_parser
 from lol_ingest.identity import EntityStore
+from lol_ingest.paths import CACHE_DIR
 from lol_ingest.pipeline import Operation, RunOptions, UsageError, run
 from lol_ingest.providers.leaguepedia.fetch import Snapshot
 from lol_ingest.registry import EditionSpec
@@ -111,3 +116,48 @@ def test_validate_only_warns_about_editions_not_imported_yet(
 
     assert report.errors == []
     assert [w.code for w in report.warnings] == ["not-imported"]
+
+
+@pytest.mark.parametrize("operation", ["refresh", "import", "dry-run"])
+def test_every_fetching_run_saves_the_provider_snapshot(
+    data_dir: Path, snapshot: Snapshot, tmp_path: Path, operation: Operation
+) -> None:
+    snapshots = tmp_path / "snapshots"
+
+    report = run_op(data_dir, snapshot, operation, snapshot_dir=snapshots)
+
+    assert report.snapshot_sha256 is not None
+    [saved] = snapshots.iterdir()
+    assert saved.name == f"worlds-2024-{report.snapshot_sha256[:12]}.json"
+    # The file's own hash is the one in the report, so a data PR can be traced to it.
+    assert hashlib.sha256(saved.read_bytes()).hexdigest() == report.snapshot_sha256
+    assert json.loads(saved.read_text(encoding="utf-8")) == snapshot.tables
+
+
+def test_validate_saves_no_snapshot(data_dir: Path, snapshot: Snapshot, tmp_path: Path) -> None:
+    run_op(data_dir, snapshot, "validate", snapshot_dir=tmp_path / "snapshots")
+
+    assert not (tmp_path / "snapshots").exists()
+
+
+def test_the_cli_saves_snapshots_where_asked(
+    data_dir: Path, snapshot: Snapshot, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert build_parser().parse_args(["run"]).snapshot_dir == CACHE_DIR / "snapshots"
+    monkeypatch.setattr(cli, "_leaguepedia_fetcher", lambda cache_dir: lambda spec, cache: snapshot)
+    args = build_parser().parse_args(
+        [
+            "run",
+            "--tournament", "worlds",
+            "--year", "2024",
+            "--op", "refresh",
+            "--data-dir", str(data_dir),
+            "--report-dir", str(tmp_path / "reports"),
+            "--snapshot-dir", str(tmp_path / "snapshots"),
+        ]
+    )  # fmt: skip
+
+    assert args.handler(args) == 0
+    assert [p.name for p in (tmp_path / "snapshots").iterdir()] == [
+        f"worlds-2024-{snapshot.sha256()[:12]}.json"
+    ]

@@ -56,6 +56,7 @@ def _run(args: argparse.Namespace) -> int:
         data_dir=args.data_dir,
         force=args.force,
         status=args.status,
+        snapshot_dir=args.snapshot_dir,
     )
     try:
         reports = run(options, _leaguepedia_fetcher(args.cache_dir), datetime.now(UTC))
@@ -183,6 +184,12 @@ def build_parser() -> argparse.ArgumentParser:
     run_cmd.add_argument("--data-dir", type=Path, default=DATA_DIR)
     run_cmd.add_argument("--cache-dir", type=Path, default=CACHE_DIR / "leaguepedia")
     run_cmd.add_argument("--report-dir", type=Path, default=CACHE_DIR / "reports")
+    run_cmd.add_argument(
+        "--snapshot-dir",
+        type=Path,
+        default=CACHE_DIR / "snapshots",
+        help="where each edition's fetched provider data is saved, for auditing",
+    )
     run_cmd.set_defaults(handler=_run)
 
     lineage = commands.add_parser(

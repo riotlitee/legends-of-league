@@ -6,12 +6,14 @@ from pathlib import Path
 
 import pytest
 
-from lol_ingest.edition_data import EditionData
+from lol_ingest.edition_data import EditionData, Issue
+from lol_ingest.identity import EntityStore
 from lol_ingest.models import Series
 from lol_ingest.pipeline import RunOptions, run
 from lol_ingest.providers.leaguepedia.fetch import Snapshot
 from lol_ingest.registry import EditionSpec, load_registry
 from lol_ingest.report import EditionReport, render_json, render_markdown
+from lol_ingest.validate import validate_edition
 
 FINAL = "2024 Season World Championship/Main Event_Finals_1"
 
@@ -247,3 +249,27 @@ def test_the_report_has_the_fields_the_workflow_reads(data_dir: Path, snapshot: 
         assert isinstance(summary["forced"], int) and isinstance(summary["blocked"], int)
         assert isinstance(summary["completed"], list) and isinstance(summary["editions"], list)
         assert all("provider" in edition for edition in summary["editions"])
+
+
+def test_a_failed_completion_reimport_leaves_the_edition_live(
+    data_dir: Path, snapshot: Snapshot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    set_status(data_dir, "live")
+    run_once(data_dir, places_pending(snapshot), 1)
+
+    def fails_once_completed(data: EditionData, store: EntityStore) -> list[Issue]:
+        issues = validate_edition(data, store)
+        if data.edition.status == "completed":
+            issues.append(Issue("error", "test", "the completed re-import fails"))
+        return issues
+
+    monkeypatch.setattr("lol_ingest.pipeline.validate_edition", fails_once_completed)
+
+    report = run_once(data_dir, snapshot, 2)
+
+    assert report.errors and not report.completed
+    assert load_registry(data_dir).select("worlds", "2024")[0].status == "live"
+    # The live import before it was written; the failed re-import wrote nothing over it.
+    edition = data_dir / "tournaments" / "worlds" / "2024"
+    assert '"status": "live"' in (edition / "edition.json").read_text(encoding="utf-8")
+    assert '"verified"' not in (edition / "provenance.json").read_text(encoding="utf-8")

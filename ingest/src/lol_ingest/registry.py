@@ -8,6 +8,7 @@ from typing import Literal, Self
 import yaml
 from pydantic import Field, model_validator
 
+from lol_ingest.jsonio import write_text_atomic
 from lol_ingest.models.common import CanonicalModel, StageId
 from lol_ingest.models.edition import EditionStatus, Stage
 
@@ -98,16 +99,28 @@ class Registry(CanonicalModel):
 
 
 def load_registry(data_dir: Path) -> Registry:
-    raw = yaml.safe_load((data_dir / "editions.yaml").read_text(encoding="utf-8"))
-    return Registry.model_validate(raw)
+    return _parse_registry((data_dir / "editions.yaml").read_text(encoding="utf-8"))
+
+
+def _parse_registry(text: str) -> Registry:
+    return Registry.model_validate(yaml.safe_load(text))
+
+
+def _indent(line: str) -> int:
+    return len(line) - len(line.lstrip(" "))
 
 
 def set_status(data_dir: Path, tournament: str, year: int, status: str) -> None:
     """Changes one edition's status in place. The registry is curated by hand, so this edits
-    only that line and keeps everything else (comments, formatting) as it is."""
+    only that line and keeps every other byte (comments, formatting, line endings) as it is.
+    The new text is checked before the file is touched, and written atomically, so a failed
+    check or an interrupted write leaves the file unchanged."""
     path = data_dir / "editions.yaml"
-    before = load_registry(data_dir)
-    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+    # Bytes, not read_text(): universal newlines would turn CRLF into LF.
+    text = path.read_bytes().decode("utf-8")
+    before = _parse_registry(text)
+    # Split on "\n" only (a "\r" stays on its line), so that joining restores every byte.
+    lines = text.split("\n")
     start = next(
         (
             i
@@ -120,22 +133,38 @@ def set_status(data_dir: Path, tournament: str, year: int, status: str) -> None:
     )
     if start is None:
         raise ValueError(f"{tournament}-{year} is not in {path}")
-    for i in range(start + 1, len(lines)):
-        if lines[i].lstrip().startswith("- tournament:"):
-            break
-        if match := re.match(r"^(\s+status: )\S+(\s*)$", lines[i]):
-            lines[i] = f"{match.group(1)}{status}{match.group(2)}"
-            break
-    else:
-        raise ValueError(f"{tournament}-{year} has no status line in {path}")
-    path.write_text("".join(lines), encoding="utf-8", newline="")
+    # The edition's keys sit two columns right of its "- "; its block ends at the next line
+    # indented no further than the dash (the next edition, or the end of the list).
+    dash = _indent(lines[start])
+    status_line = re.compile(rf"^( {{{dash + 2}}}status: *)[^\s#]+(\s*(?:#.*)?)$")
+    end = next(
+        (
+            i
+            for i in range(start + 1, len(lines))
+            if lines[i].strip()
+            and not lines[i].lstrip().startswith("#")
+            and _indent(lines[i]) <= dash
+        ),
+        len(lines),
+    )
+    found = [i for i in range(start + 1, end) if status_line.match(lines[i])]
+    if len(found) != 1:
+        raise ValueError(f"{tournament}-{year} has {len(found)} status lines in {path}, not 1")
+    [i] = found
+    lines[i] = status_line.sub(lambda m: f"{m.group(1)}{status}{m.group(2)}", lines[i])
+    new_text = "\n".join(lines)
 
-    # Nothing but that one status may have changed.
+    # Nothing but that one status may change: check the new text before writing it.
     expected = [
         spec.model_copy(update={"status": status})
         if (spec.tournament, spec.year) == (tournament, year)
         else spec
         for spec in before.editions
     ]
-    if load_registry(data_dir).editions != expected:
-        raise ValueError(f"editing {path} changed more than {tournament}-{year}'s status")
+    try:
+        after = _parse_registry(new_text).editions
+    except (yaml.YAMLError, ValueError) as error:
+        raise ValueError(f"editing {path} would break it: {error}") from error
+    if after != expected:
+        raise ValueError(f"editing {path} would change more than {tournament}-{year}'s status")
+    write_text_atomic(path, new_text)

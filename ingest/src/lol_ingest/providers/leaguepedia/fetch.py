@@ -52,9 +52,12 @@ class Snapshot:
 
     tables: dict[str, list[Row]]
 
+    def to_json(self) -> str:
+        """The serialization `sha256()` hashes, so a saved snapshot's file hash is its ID."""
+        return json.dumps(self.tables, sort_keys=True, ensure_ascii=False)
+
     def sha256(self) -> str:
-        encoded = json.dumps(self.tables, sort_keys=True, ensure_ascii=False).encode()
-        return hashlib.sha256(encoded).hexdigest()
+        return hashlib.sha256(self.to_json().encode()).hexdigest()
 
 
 def page_title(name: str) -> str:

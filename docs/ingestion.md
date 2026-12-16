@@ -65,6 +65,13 @@ uv run lol-ingest run --op validate   # offline, checks everything committed
 Provider responses are cached in `.cache/leaguepedia/`. Delete the folder, or use `refresh`, to
 see provider updates. Reports are written to `.cache/reports/report.{md,json}`.
 
+Every operation that fetches (`refresh` included, which bypasses the response cache) also saves
+each edition's raw snapshot, all the Leaguepedia rows it was normalized from, to
+`.cache/snapshots/<edition>-<hash>.json` (`--snapshot-dir` to change it). `<hash>` is the
+first 12 characters of the report's snapshot hash, and the file's SHA-256 is the full
+`snapshotSha256`, so a data PR can be traced to exactly what the provider returned. Like the
+response cache, snapshots are raw source data and are never committed.
+
 ## GitHub Actions
 
 The **Data import** workflow (`.github/workflows/ingest.yml`, manual trigger) takes these
@@ -73,8 +80,8 @@ phrase), status (only editions with that status) and auto-merge.
 
 - It runs the CLI with the `LEAGUEPEDIA_BOT_*` secrets, without a response cache, so it
   always sees current provider data.
-- The report goes to the job summary. Report and raw responses are uploaded as an artifact
-  for 30 days.
+- The report goes to the job summary. The report, raw responses and edition snapshots are
+  uploaded as an artifact for 30 days.
 - For `import` and `refresh` with changes, it opens a PR on `data/<tournament>-<year>-<run>`,
   using the report as the description, and closes older open PRs for the same selection.
 - Labels: `data`, plus `blocked-changes` or `modifies-verified` when they apply.
@@ -118,8 +125,9 @@ rounds being drawn and places being decided all apply as ordinary updates.
   so each live sync run also dispatches a deploy when `main` has changed since the last one.
   The site, its live forecast included, is at most about half an hour behind the data.
 - When the event is over (every participant placed, every series played), the live import
-  sets its status to `completed` in `data/editions.yaml` and re-imports it, so its records are
-  promoted to `verified`. That PR is labelled `edition-completed`, assigned to the repository
+  re-imports it as `completed`, so its records are promoted to `verified`, and only once that
+  succeeds sets its status in `data/editions.yaml` (a failed re-import leaves it `live`). The
+  status edit changes that one line and nothing else, checked before the file is written. That PR is labelled `edition-completed`, assigned to the repository
   owner, and never auto-merges: review the final results and merge it.
 - If an edition is still `live` more than two days after its end date (the sync stalled, or its
   `edition-completed` PR is waiting), the site shows it as **Results pending** with the date of
