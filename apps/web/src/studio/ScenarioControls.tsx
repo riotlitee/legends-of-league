@@ -139,7 +139,8 @@ export function ScenarioControls({
           </span>
         </label>
         <div className="flex flex-wrap items-end gap-2 text-sm">
-          <button type="button" className="btn" onClick={saveScenario}>
+          {/* A save's name includes the stage it simulates from, which needs the ruleset. */}
+          <button type="button" className="btn" onClick={saveScenario} disabled={!payload}>
             Save
           </button>
           <button type="button" className="btn" onClick={share}>
@@ -157,7 +158,13 @@ export function ScenarioControls({
             accept="application/json"
             className="hidden"
             aria-label="Import scenario file"
-            onChange={(e) => importScenario(e.target.files?.[0])}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              // Cleared so that choosing the same file again (after changing the scenario) fires
+              // another change event.
+              e.target.value = "";
+              void importScenario(file);
+            }}
           />
         </div>
       </div>

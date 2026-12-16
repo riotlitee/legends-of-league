@@ -341,6 +341,9 @@ class _Normalizer:
             if winner is None and (score1 is not None or score2 is not None):
                 self.gap(f"series:{series_id}", "series in progress")
                 score1 = score2 = None
+            best_of = self.best_of(row, (score1, score2), winner is not None)
+            if best_of is None:
+                continue
             mvp = row["MVP"]
             start = self.start_time(row["DateTimeUTC"], match_id)
             mvp_id = self.player(mvp) if mvp and mvp != "N/A" else None
@@ -352,7 +355,7 @@ class _Normalizer:
                 stage=stage,
                 round=row["Tab"],
                 number=number,
-                best_of=_int(row["BestOf"]) or 1,
+                best_of=best_of,
                 teams=(team1, team2),
                 score=(score1, score2) if score1 is not None and score2 is not None else None,
                 winner=winner,
@@ -368,6 +371,25 @@ class _Normalizer:
             by_match[match_id] = series
             self.out.refs[record_key(series)] = match_id
         return by_match
+
+    def best_of(
+        self, row: dict[str, str], score: tuple[int | None, int | None], decided: bool
+    ) -> int | None:
+        """The series length, or None (reported) when Leaguepedia leaves it blank and the
+        result can't settle it. A finished series that was played out has exactly
+        `best_of // 2 + 1` wins on the winning side, so its length follows from the score."""
+        match_id = row["MatchId"]
+        listed = _int(row["BestOf"])
+        if listed is not None:
+            return listed
+        wins = max((s for s in score if s is not None), default=None)
+        if decided and not row["FF"] and wins is not None and wins > 0:
+            return 2 * wins - 1
+        if not decided:
+            self.gap(f"series:{match_id}", "series length not known yet")
+        else:
+            self.issue("error", "series-best-of", f"{match_id}: no series length")
+        return None
 
     def games(self, series_by_match: dict[str, Series]) -> dict[str, Game]:
         """Games keyed by Leaguepedia GameId."""

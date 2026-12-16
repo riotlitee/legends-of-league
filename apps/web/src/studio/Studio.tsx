@@ -57,7 +57,8 @@ export default function Studio({
   const pick = (match: BoardMatch, winner: string) => {
     const stage = single?.stages.find((s) => s.matches.includes(match))?.id;
     if (!stage) return;
-    update({ picks: { ...scenario.picks, [pickKey(stage, match.teams)]: winner } });
+    const key = pickKey(stage, match.teams);
+    setScenario((current) => ({ ...current, picks: { ...current.picks, [key]: winner } }));
   };
   const ratings = payload ? { ...payload.ratings, ...scenario.ratings } : {};
 
