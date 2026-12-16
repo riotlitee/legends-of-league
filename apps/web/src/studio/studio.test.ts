@@ -75,14 +75,14 @@ describe("scenario setup", () => {
     const groupsOf = (from: string | null) =>
       simulate({ ...defaultScenario("worlds-2019"), from }, worlds2019)
         .stages.find((s) => s.id === "groups")!
-        .matches.flatMap((m) => m.teams.map((team) => [team, m.group]));
+        .matches.flatMap((m) =>
+          m.teams.map((team): [string, string | undefined] => [team, m.group]),
+        );
 
     // Simulated from the group stage: real draw, real letters.
     for (const [team, group] of groupsOf("groups")) expect(group).toBe(`Group ${drawn.get(team)}`);
     // Simulated from the start: who reaches the groups varies, so the draw is random.
-    expect(groupsOf(null).some(([team, group]) => group !== `Group ${drawn.get(team!)}`)).toBe(
-      true,
-    );
+    expect(groupsOf(null).some(([team, group]) => group !== `Group ${drawn.get(team)}`)).toBe(true);
   });
 
   it("is reproducible from the seed", () => {
