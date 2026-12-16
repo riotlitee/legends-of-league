@@ -70,6 +70,13 @@ export interface PartialGroups {
   together: TeamId[][];
 }
 
+/** The possible orders of a bracket's first round, each listing its pairs in bracket order. */
+export interface BracketRequest {
+  stage: string;
+  purpose: string;
+  orders: [TeamId, TeamId][][];
+}
+
 /** A team's place in a recorded group draw. */
 export interface GroupDraw {
   stage: string;
@@ -85,6 +92,11 @@ export interface Resolver {
   result?(match: MatchSpec): { score: Score; source: MatchSource } | undefined;
   pairing?(request: PairingRequest): [TeamId, TeamId][] | undefined;
   groups?(request: GroupsRequest): Group[] | PartialGroups | undefined;
+  /**
+   * Which orders of a bracket's first round agree with what is known of its later rounds. Asked
+   * only when the resolver fixed some of the first round's pairs.
+   */
+  bracketOrders?(request: BracketRequest): [TeamId, TeamId][][];
   /**
    * Order of teams entering a tiebreaker bracket: [a, b] plays a vs b; [bye, a, b] plays a vs b,
    * then the winner vs bye; [a, b, c, d] plays a vs b and c vs d, then the winners.
