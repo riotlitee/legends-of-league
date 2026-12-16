@@ -1,0 +1,32 @@
+{
+  "run": "msi-2025-20261216T174957Z",
+  "at": "2026-12-16T17:49:57.026175+00:00",
+  "operation": "refresh",
+  "force": false,
+  "summary": {
+    "edition": "msi-2025",
+    "operation": "refresh",
+    "provider": "leaguepedia",
+    "snapshotSha256": "98bca5f474e70eb945bc196117aafe5cf9073bb6cca24fede0b19c78ad3e5328",
+    "filesChanged": true,
+    "counts": {
+      "edition": {},
+      "series": {},
+      "game": {},
+      "stats": {},
+      "roster": {
+        "added": 2
+      },
+      "group": {},
+      "placement": {}
+    },
+    "unchanged": 984,
+    "blocked": [],
+    "errors": [],
+    "warnings": 0,
+    "gaps": 0,
+    "newEntities": [
+      "player:hansen"
+    ]
+  }
+}

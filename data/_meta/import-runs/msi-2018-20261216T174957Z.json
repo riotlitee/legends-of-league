@@ -1,0 +1,30 @@
+{
+  "run": "msi-2018-20261216T174957Z",
+  "at": "2026-12-16T17:49:57.026175+00:00",
+  "operation": "refresh",
+  "force": false,
+  "summary": {
+    "edition": "msi-2018",
+    "operation": "refresh",
+    "provider": "leaguepedia",
+    "snapshotSha256": "aa6921d7f16ec402b0a1a99b91e529e1bf8cd7235e5144cf55642c8c130f5a53",
+    "filesChanged": true,
+    "counts": {
+      "edition": {},
+      "series": {},
+      "game": {},
+      "stats": {},
+      "roster": {},
+      "group": {
+        "added": 8
+      },
+      "placement": {}
+    },
+    "unchanged": 978,
+    "blocked": [],
+    "errors": [],
+    "warnings": 0,
+    "gaps": 0,
+    "newEntities": []
+  }
+}

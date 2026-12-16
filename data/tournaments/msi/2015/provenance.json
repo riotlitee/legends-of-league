@@ -83,6 +83,7 @@
     {"key":"roster:team:edward-gaming/player:korol/top","provider":"leaguepedia","ref":"2015 Mid-Season Invitational/EDward Gaming/Koro1","hash":"56e9f06ac6f70087","importRun":"msi-2015-20261021T183608Z","status":"verified"},
     {"key":"roster:team:edward-gaming/player:meiko/support","provider":"leaguepedia","ref":"2015 Mid-Season Invitational/EDward Gaming/Meiko","hash":"1f7f19a37843e2b4","importRun":"msi-2015-20261021T183608Z","status":"verified"},
     {"key":"roster:team:edward-gaming/player:pawn/mid","provider":"leaguepedia","ref":"2015 Mid-Season Invitational/EDward Gaming/PawN","hash":"7e7033d98a3a7dd1","importRun":"msi-2015-20261021T183608Z","status":"verified"},
+    {"key":"roster:team:edward-gaming/player:reapered/coach","provider":"leaguepedia","ref":"2015 Mid-Season Invitational/EDward Gaming/Reapered","hash":"5ee49bff8bb43631","importRun":"msi-2015-20261216T174957Z","status":"verified"},
     {"key":"roster:team:fnatic/player:deilor/coach","provider":"leaguepedia","ref":"2015 Mid-Season Invitational/Fnatic/Deilor","hash":"2a5b7619b3526523","importRun":"msi-2015-20261021T183608Z","status":"verified"},
     {"key":"roster:team:fnatic/player:febiven/mid","provider":"leaguepedia","ref":"2015 Mid-Season Invitational/Fnatic/Febiven","hash":"6dd1de50c2620b37","importRun":"msi-2015-20261021T183608Z","status":"verified"},
     {"key":"roster:team:fnatic/player:huni/top","provider":"leaguepedia","ref":"2015 Mid-Season Invitational/Fnatic/Huni","hash":"fb04892420e59861","importRun":"msi-2015-20261021T183608Z","status":"verified"},

@@ -1,0 +1,30 @@
+{
+  "run": "worlds-2012-20261216T174957Z",
+  "at": "2026-12-16T17:49:57.026175+00:00",
+  "operation": "refresh",
+  "force": false,
+  "summary": {
+    "edition": "worlds-2012",
+    "operation": "refresh",
+    "provider": "leaguepedia",
+    "snapshotSha256": "216b9a6d26040eb034dccf8cbd2afe8d2bfbbe2071d3fd26833385f129abc004",
+    "filesChanged": true,
+    "counts": {
+      "edition": {},
+      "series": {},
+      "game": {},
+      "stats": {},
+      "roster": {},
+      "group": {
+        "added": 8
+      },
+      "placement": {}
+    },
+    "unchanged": 433,
+    "blocked": [],
+    "errors": [],
+    "warnings": 0,
+    "gaps": 31,
+    "newEntities": []
+  }
+}

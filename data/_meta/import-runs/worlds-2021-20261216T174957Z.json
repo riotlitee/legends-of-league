@@ -1,0 +1,32 @@
+{
+  "run": "worlds-2021-20261216T174957Z",
+  "at": "2026-12-16T17:49:57.026175+00:00",
+  "operation": "refresh",
+  "force": false,
+  "summary": {
+    "edition": "worlds-2021",
+    "operation": "refresh",
+    "provider": "leaguepedia",
+    "snapshotSha256": "39cc078e497e78d3ac3e453ea575f217853682407af787a4e63861b534ebe674",
+    "filesChanged": true,
+    "counts": {
+      "edition": {},
+      "series": {},
+      "game": {},
+      "stats": {},
+      "roster": {
+        "added": 1
+      },
+      "group": {
+        "added": 26
+      },
+      "placement": {}
+    },
+    "unchanged": 1595,
+    "blocked": [],
+    "errors": [],
+    "warnings": 0,
+    "gaps": 0,
+    "newEntities": []
+  }
+}
