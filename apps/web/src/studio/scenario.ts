@@ -1,6 +1,9 @@
 /** A Studio scenario: everything needed to reproduce a simulation, small enough for a URL. */
 import { z } from "zod";
 
+export const RATING_MIN = 0;
+export const RATING_MAX = 4000;
+
 export const ScenarioSchema = z.object({
   v: z.literal(1),
   edition: z.string().regex(/^[a-z0-9-]+$/),
@@ -13,7 +16,7 @@ export const ScenarioSchema = z.object({
   /** Picked winners by match: `${stage}|${teamA}|${teamB}` with the teams sorted. */
   picks: z.record(z.string(), z.string()),
   /** Rating overrides by team. */
-  ratings: z.record(z.string(), z.number().min(0).max(4000)),
+  ratings: z.record(z.string(), z.number().min(RATING_MIN).max(RATING_MAX)),
 });
 
 export type Scenario = z.infer<typeof ScenarioSchema>;
@@ -23,6 +26,13 @@ export const NOW = "now";
 
 export function defaultScenario(edition: string, live = false): Scenario {
   return { v: 1, edition, seed: "1", from: live ? NOW : null, picks: {}, ratings: {} };
+}
+
+/** A typed rating, or undefined while it isn't one (empty, partial or out of range). */
+export function parseRating(text: string): number | undefined {
+  if (text.trim() === "") return undefined;
+  const value = Number(text);
+  return Number.isFinite(value) && value >= RATING_MIN && value <= RATING_MAX ? value : undefined;
 }
 
 export function pickKey(stage: string, teams: readonly string[]): string {

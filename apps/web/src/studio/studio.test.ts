@@ -9,6 +9,7 @@ import {
   decodeScenario,
   defaultScenario,
   encodeScenario,
+  parseRating,
   pickKey,
   scenarioFromHash,
 } from "./scenario";
@@ -45,6 +46,16 @@ describe("scenarios", () => {
     expect(scenarioFromHash("#ed=../../etc")).toBeUndefined();
     expect(decodeScenario("not base64 json")).toBeUndefined();
     expect(decodeScenario(encodeScenario({ ...defaultScenario("x"), seed: "" }))).toBeUndefined();
+  });
+});
+
+describe("parseRating", () => {
+  it("accepts finished ratings in range only", () => {
+    expect(parseRating("1500")).toBe(1500);
+    expect(parseRating(" 0 ")).toBe(0);
+    for (const text of ["", "  ", "-", "-5", "4001", "1e9", "abc"]) {
+      expect(parseRating(text), text).toBeUndefined();
+    }
   });
 });
 

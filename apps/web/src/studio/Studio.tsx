@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { StageBoard } from "../components/board/StageBoard";
 import type { BoardMatch, BoardStage } from "../components/board/types";
 import { PRE_EVENT_ITERATIONS } from "./constants";
+import { RatingInput, SeedInput } from "./inputs";
 import { OddsTable } from "./OddsTable";
 import type { EditionOption, EditionPayload } from "./payload";
 import {
@@ -42,7 +43,7 @@ export default function Studio({
     const known = fromHash && editions.some((e) => e.slug === fromHash.edition);
     return known ? fromHash : startingScenario(editions[0]?.slug ?? "");
   });
-  const [payload, setPayload] = useState<EditionPayload | null>(null);
+  const [loaded, setLoaded] = useState<EditionPayload | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [saved, setSaved] = useState<SavedScenario[]>(readSaved);
@@ -52,14 +53,13 @@ export default function Studio({
 
   useEffect(() => {
     let cancelled = false;
-    setPayload(null);
     setLoadError(null);
     fetch(`${dataBase}${scenario.edition}.json`)
       .then((response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return response.json() as Promise<EditionPayload>;
       })
-      .then((data) => !cancelled && setPayload(data))
+      .then((data) => !cancelled && setLoaded(data))
       .catch((error: unknown) => !cancelled && setLoadError(String(error)));
     return () => {
       cancelled = true;
@@ -69,6 +69,10 @@ export default function Studio({
   useEffect(() => {
     history.replaceState(null, "", `#s=${encodeScenario(scenario)}`);
   }, [scenario]);
+
+  // Until the new edition's data arrives, the previous edition's must not be used: the scenario
+  // already names the new edition (its stages, picks and teams).
+  const payload = loaded?.edition.slug === scenario.edition ? loaded : null;
 
   const { reset: resetMonteCarlo } = montecarlo;
   useEffect(() => resetMonteCarlo(), [scenario, resetMonteCarlo]);
@@ -115,7 +119,17 @@ export default function Studio({
   const teamName = (team?: string) => (team ? (payload?.teams[team]?.name ?? team) : "—");
   const appliedPicks =
     single?.stages.flatMap((s) => s.matches).filter((m) => m.source === "picked").length ?? 0;
-  const ratings = single?.setup?.ratings ?? payload?.ratings ?? {};
+  const ratings = payload ? { ...payload.ratings, ...scenario.ratings } : {};
+
+  /** Overrides a team's rating; the pre-event rating (or `undefined`) removes the override. */
+  const setRating = (team: string, rating: number | undefined) =>
+    setScenario((current) => {
+      const others = Object.fromEntries(
+        Object.entries(current.ratings).filter(([t]) => t !== team),
+      );
+      const reset = rating === undefined || rating === payload?.ratings[team];
+      return { ...current, ratings: reset ? others : { ...others, [team]: rating } };
+    });
 
   const share = async () => {
     try {
@@ -127,11 +141,15 @@ export default function Studio({
   };
   const exportScenario = () => {
     const blob = new Blob([JSON.stringify(scenario, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
+    link.href = url;
     link.download = `legends-of-league-${scenario.edition}-${scenario.seed}.json`;
+    document.body.append(link);
     link.click();
-    URL.revokeObjectURL(link.href);
+    link.remove();
+    // Some browsers start the download after click() returns; revoking at once can cancel it.
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
   const saveScenario = () => {
     const from =
@@ -233,12 +251,7 @@ export default function Studio({
           <label className="flex flex-col gap-1 text-sm">
             Seed
             <span className="flex gap-2">
-              <input
-                className="input w-full"
-                value={scenario.seed}
-                maxLength={64}
-                onChange={(e) => e.target.value && update({ seed: e.target.value })}
-              />
+              <SeedInput value={scenario.seed} onCommit={(seed) => update({ seed })} />
               <button type="button" className="btn" onClick={() => update({ seed: newSeed() })}>
                 Reroll
               </button>
@@ -438,19 +451,9 @@ export default function Studio({
                 <li key={team}>
                   <label className="card flex items-center justify-between gap-2 px-3 py-1.5 text-sm">
                     <span className="truncate">{payload.teams[team]?.name ?? team}</span>
-                    <input
-                      type="number"
-                      step={10}
-                      min={0}
-                      max={4000}
-                      className="input w-20 px-1 text-right tabular-nums"
-                      value={ratings[team] ?? ""}
-                      onChange={(e) => {
-                        const value = Number(e.target.value);
-                        if (Number.isFinite(value) && value >= 0 && value <= 4000) {
-                          update({ ratings: { ...scenario.ratings, [team]: value } });
-                        }
-                      }}
+                    <RatingInput
+                      value={ratings[team] ?? 0}
+                      onCommit={(rating) => setRating(team, rating)}
                     />
                   </label>
                 </li>
