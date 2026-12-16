@@ -72,6 +72,13 @@ test("scenarios export to a file and import back", async ({ page }) => {
   await page.getByLabel("Import scenario file").setInputFiles(file);
   await expect(page.getByLabel("Edition")).toHaveValue("msi-2024");
   await expect(page.getByLabel("Seed")).toHaveValue("export-test");
+
+  // The same file again, after the scenario changed: the input must not still hold it.
+  expect(await page.getByLabel("Import scenario file").inputValue()).toBe("");
+  await page.getByLabel("Seed").fill("changed");
+  await page.getByLabel("Seed").press("Enter");
+  await page.getByLabel("Import scenario file").setInputFiles(file);
+  await expect(page.getByLabel("Seed")).toHaveValue("export-test");
 });
 
 test("edition pages open the Studio on that edition", async ({ page }) => {

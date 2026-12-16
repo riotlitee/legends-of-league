@@ -111,6 +111,9 @@ rounds being drawn and places being decided all apply as ordinary updates.
 
 - Series whose teams aren't decided yet (`TBD` or empty on Leaguepedia) are skipped and listed
   as gaps, and so are placements without a team. They arrive on a later run.
+- A series with no length (`BestOf`) on Leaguepedia is never assumed to be a Bo1. A finished
+  series that wasn't forfeited takes its length from the winner's score (3 wins: a Bo5). An
+  unplayed one is skipped as a gap, and any other is an error.
 - The **Live sync** workflow (`.github/workflows/live-sync.yml`) runs twice an hour. It calls
   the import workflow with status `active`, operation `refresh` and auto-merge on:
   - every run while an edition is live, or upcoming with its start date reached;

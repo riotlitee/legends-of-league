@@ -286,3 +286,23 @@ def test_numbers_int_cannot_parse_are_unknown(
     swiss = [r for r in result.data.player_stats if r.game.startswith("game:worlds-2024-swiss")]
     assert len(swiss) == 10
     assert [r.gold is None for r in swiss].count(True) == 1
+
+
+def test_a_blank_series_length_comes_from_the_result_or_is_not_guessed(
+    snapshot: Snapshot, spec: EditionSpec, store: EntityStore
+) -> None:
+    matches = snapshot.tables["matches"]
+    final = next(r for r in matches if "Finals" in r["MatchId"])
+    final["BestOf"] = ""  # won 3-2: a Bo5
+    play_in = next(r for r in matches if "Play-In" in r["MatchId"])
+    play_in.update(BestOf="", Team1Score="", Team2Score="", Winner="")  # not played yet
+    swiss = next(r for r in matches if "Main Event_Round" in r["MatchId"])
+    swiss.update(BestOf="", FF="1")  # a forfeit's score says nothing about its length
+
+    result = normalize(snapshot, spec, store)
+
+    # The dropped series' games are orphaned too, which blocks the import.
+    assert set(errors(result)) == {"series-best-of", "game-orphan"}
+    assert [s.id for s in result.data.series] == [FINAL]
+    assert result.data.series[0].best_of == 5
+    assert any(g.reason == "series length not known yet" for g in result.gaps)
