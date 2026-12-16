@@ -403,7 +403,6 @@
 {"id":"player:imp","handles":[{"handle":"imp","active":{}}],"realName":"Gu Seung-bin","nativeName":"구승빈","country":"KR","externalRefs":[{"provider":"leaguepedia","key":"OverviewPage","value":"Imp"}]},
 {"id":"player:impact","handles":[{"handle":"Impact","active":{}}],"realName":"Jeong Eon-young","nativeName":"정언영","country":"KR","externalRefs":[{"provider":"leaguepedia","key":"OverviewPage","value":"Impact"}]},
 {"id":"player:inde","handles":[{"handle":"Inde","active":{}}],"realName":"Eric Ruiz Bogurina","country":"ES","externalRefs":[{"provider":"leaguepedia","key":"OverviewPage","value":"Inde"}]},
-{"id":"player:independent","handles":[{"handle":"Independent","active":{}}],"realName":"Eric Ruiz Bogurina","country":"ES","externalRefs":[{"provider":"leaguepedia","key":"OverviewPage","value":"Independent"}]},
 {"id":"player:innaxe","handles":[{"handle":"Innaxe","active":{}}],"realName":"Nihat Aliev","nativeName":"Нихат Алиев","country":"BG","externalRefs":[{"provider":"leaguepedia","key":"OverviewPage","value":"Innaxe"}]},
 {"id":"player:insec","handles":[{"handle":"inSec","active":{}}],"realName":"Choi In-seok","nativeName":"최인석","country":"KR","externalRefs":[{"provider":"leaguepedia","key":"OverviewPage","value":"InSec"}]},
 {"id":"player:inspired","handles":[{"handle":"Inspired","active":{}}],"realName":"Kacper Słoma","country":"PL","externalRefs":[{"provider":"leaguepedia","key":"OverviewPage","value":"Inspired"}]},
