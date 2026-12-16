@@ -10,7 +10,10 @@ For each edition selected from [`data/editions.yaml`](../data/editions.yaml):
 
 1. **Fetch.** One snapshot of every Leaguepedia table the edition needs: schedule, games,
    drafts, player stats, rosters, group draws, results, team and player metadata. Requests are throttled
-   and paged (500 rows per request) and retried with backoff on rate limits.
+   and paged (500 rows per request, in a stable order). Rate limits, server errors and network
+   failures are retried with backoff, waiting at least as long as a `Retry-After` header asks.
+   Queries assert the bot login (`assert=user`), so an expired session logs in again instead of
+   continuing as an anonymous user.
 2. **Normalize** into canonical records with stable IDs. Teams and players not yet in
    `data/entities/` are proposed as new entities in the same PR. Unknown values stay empty:
    Vikings Esports has no tag on Leaguepedia, so its `shortName` is absent rather than guessed.
