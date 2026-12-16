@@ -90,7 +90,6 @@ class CargoClient:
         self._clock = clock
         self._last_request: float | None = None
         self._logged_in = False
-        self.requests_made = 0
 
     def query(
         self,
@@ -99,8 +98,6 @@ class CargoClient:
         *,
         where: str = "",
         order_by: str = "",
-        join_on: str = "",
-        use_cache: bool = True,
     ) -> list[Row]:
         """Run a Cargo query, following pagination, and return rows keyed by field alias."""
         columns = [parse_field(field) for field in fields]
@@ -110,11 +107,10 @@ class CargoClient:
             "fields": ",".join(f"{expression}={alias}" for expression, alias in columns),
             "where": where,
             "order_by": order_by,
-            "join_on": join_on,
             "limit": str(PAGE_SIZE),
         }
         cache_file = self._cache_file(params)
-        if use_cache and cache_file and cache_file.exists():
+        if cache_file and cache_file.exists():
             cached: list[Row] = json.loads(cache_file.read_text(encoding="utf-8"))
             return cached
 
@@ -165,7 +161,6 @@ class CargoClient:
         for attempt in range(self._max_retries + 1):
             self._throttle()
             try:
-                self.requests_made += 1
                 if post:
                     response = self._transport(API_URL, body.encode())
                 else:

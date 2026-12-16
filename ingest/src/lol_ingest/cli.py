@@ -67,11 +67,7 @@ def _run(args: argparse.Namespace) -> int:
         print("No live editions; nothing to do.")
     markdown = render_markdown(reports)
     summary = render_json(reports)
-    args.report_dir.mkdir(parents=True, exist_ok=True)
-    (args.report_dir / "report.md").write_text(markdown, encoding="utf-8")
-    (args.report_dir / "report.json").write_text(
-        json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
+    _write_reports(args.report_dir, markdown, summary)
     print(markdown)
     print(f"Reports written to {args.report_dir}")
     return 0 if summary["ok"] else 1
@@ -80,7 +76,9 @@ def _run(args: argparse.Namespace) -> int:
 def _write_reports(report_dir: Path, markdown: str, summary: dict[str, object]) -> None:
     report_dir.mkdir(parents=True, exist_ok=True)
     (report_dir / "report.md").write_text(markdown, encoding="utf-8")
-    (report_dir / "report.json").write_text(json.dumps(summary, indent=2) + "\n", "utf-8")
+    (report_dir / "report.json").write_text(
+        json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
 
 
 def _lineage(args: argparse.Namespace) -> int:
