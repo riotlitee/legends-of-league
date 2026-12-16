@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from lol_ingest.edition_data import EditionData
+from lol_ingest.models import Series
 from lol_ingest.pipeline import RunOptions, run
 from lol_ingest.providers.leaguepedia.fetch import Snapshot
 from lol_ingest.registry import EditionSpec, load_registry
@@ -101,6 +103,27 @@ def test_a_finished_edition_is_completed_and_waits_for_review(
 
     assert report.merge is not None and len(report.merge.blocked) == 1
     assert render_json([report])["autoMergeSafe"] is False
+
+
+def test_a_series_in_progress_has_no_score_yet(data_dir: Path, snapshot: Snapshot) -> None:
+    """Worlds 2026: the final was imported at 1-2 with no winner, which the replay rejected."""
+    set_status(data_dir, "live")
+    tables = copy.deepcopy(snapshot.tables)
+    for row in tables["matches"]:
+        if row["MatchId"] == FINAL:
+            row.update(Team1Score="1", Team2Score="2", Winner="")
+
+    report = run_once(data_dir, Snapshot(tables), 1)
+
+    assert report.errors == [] and not report.completed
+    final = next(s for s in report_series(report) if s.round == "Finals")
+    assert final.score is None and final.winner is None
+    assert any(g.reason == "series in progress" for g in report.gaps)
+
+
+def report_series(report: EditionReport) -> list[Series]:
+    assert report.merge is not None
+    return EditionData.from_records(report.merge.records).series
 
 
 def without_first_roster_player(snapshot: Snapshot) -> Snapshot:

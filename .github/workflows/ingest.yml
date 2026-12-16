@@ -233,9 +233,11 @@ jobs:
             fi
           fi
 
-          # Older open PRs for the same selection are superseded by this one.
-          gh pr list --state open --json number,headRefName \
-            --jq ".[] | select(.headRefName | startswith(\"data/${slug}-\")) | select(.headRefName != \"${branch}\") | .number" |
+          # Older open PRs for the same selection are superseded by this one, except a finished
+          # edition's, which waits for review (a manual run with status live shares its slug).
+          gh pr list --state open --limit 200 --json number,headRefName,labels \
+            --jq ".[] | select(.headRefName | startswith(\"data/${slug}-\")) | select(.headRefName != \"${branch}\")
+              | select(all(.labels[]; .name != \"edition-completed\")) | .number" |
           while read -r number; do
             gh pr close "$number" --delete-branch --comment "Superseded by $url"
           done

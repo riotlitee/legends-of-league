@@ -50,7 +50,8 @@ jobs:
           frequent=$(jq -rs --arg today "$today" "$due_now | length" data/tournaments/*/*/edition.json)
           if [[ "$EVENT" == workflow_dispatch || "$frequent" != 0 ]]; then
             echo "due=true" >> "$GITHUB_OUTPUT"
-          elif [[ "$(date -u +%H)" == 06 && "$(date -u +%M)" -lt 30 ]]; then
+          # The whole hour: scheduled runs often start late, and a second import makes no diff.
+          elif [[ "$(date -u +%H)" == 06 ]]; then
             echo "due=true" >> "$GITHUB_OUTPUT"
             echo "Daily import of upcoming editions."
           else
@@ -67,7 +68,7 @@ jobs:
             --json url --jq '.[].url')
           if [[ -n "$prs" ]]; then
             echo "pending=true" >> "$GITHUB_OUTPUT"
-            echo "Paused until this is reviewed: $prs"
+            echo "::warning::Paused until this is reviewed: $prs"
           fi
       # Auto-merges are made with the default token, whose pushes don't trigger the deploy
       # workflow, so the latest main is deployed from here.
@@ -77,8 +78,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           head=$(git rev-parse HEAD)
+          # A failed or running deploy doesn't count, so a failed one is retried.
           deployed=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy.yml --branch main \
-            --limit 1 --json headSha --jq '.[0].headSha // ""')
+            --status success --limit 1 --json headSha --jq '.[0].headSha // ""')
           if [[ "$deployed" != "$head" ]]; then
             gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main
             echo "Dispatched a deploy of $head."
