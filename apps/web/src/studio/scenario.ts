@@ -24,6 +24,12 @@ export type Scenario = z.infer<typeof ScenarioSchema>;
 /** No ruleset stage has this ID. */
 export const NOW = "now";
 
+/** A fresh random seed: eight base-36 characters. */
+export function newSeed(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(4));
+  return Array.from(bytes, (b) => b.toString(36).padStart(2, "0")).join("");
+}
+
 export function defaultScenario(edition: string, live = false): Scenario {
   return { v: 1, edition, seed: "1", from: live ? NOW : null, picks: {}, ratings: {} };
 }

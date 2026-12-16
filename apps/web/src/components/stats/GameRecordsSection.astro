@@ -1,0 +1,64 @@
+---
+import { type Records, formatDuration } from "@lol/data";
+import { editionOfSeries, paths, playerName, teamName } from "../../lib/archive";
+import { withBase } from "../../lib/paths";
+import RecordCard from "./RecordCard.astro";
+
+interface Props {
+  records: Records;
+}
+
+const { records } = Astro.props;
+const gameLink = (game: { series: string }) => paths.series(game.series);
+const editionName = (seriesId: string) => editionOfSeries(seriesId).edition.name;
+const games = [
+  ["Longest game", records.longestGame],
+  ["Shortest game", records.shortestGame],
+] as const;
+const players = [
+  ["Most kills", records.mostKills, "kills"],
+  ["Most assists", records.mostAssists, "assists"],
+  ["Most deaths", records.mostDeaths, "deaths"],
+] as const;
+---
+
+<section aria-labelledby="records" class="space-y-3">
+  <h2 id="records" class="text-2xl font-semibold tracking-tight">
+    Single-game records
+  </h2>
+  <dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    {games.map(
+      ([label, record]) =>
+        record && (
+          <RecordCard
+            label={label}
+            href={gameLink(record.game)}
+            value={formatDuration(record.game.durationSeconds)}
+          >
+            {teamName(record.game.blue)} vs {teamName(record.game.red)},{" "}
+            {editionName(record.game.series)}
+          </RecordCard>
+        ),
+    )}
+    {players.map(
+      ([label, record, stat]) =>
+        record && (
+          <RecordCard
+            label={`${label} in a game`}
+            href={gameLink(record.game)}
+            value={record.stats[stat]}
+          >
+            {playerName(record.stats.player)} ({record.stats.champion}),{" "}
+            {teamName(record.stats.team)}, {editionName(record.game.series)}
+          </RecordCard>
+        ),
+    )}
+  </dl>
+  <p class="text-sm text-muted">
+    Only games with a recorded length or player stats count; see the
+    <a class="link" href={withBase("/data/")}>
+      coverage page
+    </a>{" "}
+    for what is missing.
+  </p>
+</section>

@@ -1,0 +1,80 @@
+---
+import type { CrossRegionRecord, RegionTitles } from "@lol/data";
+import { paths, tournamentShortName } from "../../lib/archive";
+import { regionLabel, winRate } from "../../lib/stats";
+import RegionTrendSection from "./RegionTrendSection.astro";
+
+interface Props {
+  /** Cross-region records, most series first; one row per region family. */
+  crossRegion: CrossRegionRecord[];
+  byRegion: RegionTitles[];
+  /** Tournament IDs, one column each. */
+  tournaments: string[];
+  /** First and last year in the archive. */
+  span: [number, number];
+}
+
+const { crossRegion, byRegion, tournaments, span } = Astro.props;
+---
+
+<section aria-labelledby="regions" class="space-y-6">
+  <h2 id="regions" class="text-2xl font-semibold tracking-tight">
+    Regions
+  </h2>
+  <p class="max-w-3xl text-sm text-muted">
+    By the team's region at the time. A league is counted across its eras when it was renamed
+    one-to-one (EU, EU LCS and LEC); regions that merged or split are kept apart.
+  </p>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Titles by region">
+    <table class="data-table" data-sortable>
+      <caption class="sr-only">Titles, finals and cross-region series records by region</caption>
+      <thead>
+        <tr>
+          <th scope="col">Region</th>
+          {tournaments.map((t) => (
+            <th scope="col" class="num">
+              {tournamentShortName(t)}
+            </th>
+          ))}
+          <th scope="col" class="num">
+            Titles
+          </th>
+          <th scope="col" class="num">
+            Finals
+          </th>
+          <th scope="col" class="num">
+            Series vs other regions
+          </th>
+          <th scope="col" class="num">
+            Win rate
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {crossRegion.map((row) => {
+          const titles = byRegion.find((r) => r.family.key === row.family.key);
+          return (
+            <tr>
+              <th scope="row" class="font-normal">
+                <a class="link" href={paths.region(row.family.key)}>
+                  {regionLabel(row.family)}
+                </a>
+              </th>
+              {tournaments.map((t) => (
+                <td class="num">{titles?.titles[t] ?? "–"}</td>
+              ))}
+              <td class="num font-semibold">{titles?.total ?? 0}</td>
+              <td class="num">{titles?.finals ?? 0}</td>
+              <td class="num">
+                {row.total.wins}–{row.total.losses}
+              </td>
+              <td class="num">{winRate(row.total.wins, row.total.losses)}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  </div>
+
+  <RegionTrendSection crossRegion={crossRegion} span={span} />
+</section>

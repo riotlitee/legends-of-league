@@ -1,0 +1,72 @@
+---
+import type { OrganizationTitles } from "@lol/data";
+import { orgName, paths, teamName, tournamentShortName } from "../../lib/archive";
+
+interface Props {
+  /** Organizations that reached a final, most titles first. */
+  rows: OrganizationTitles[];
+  /** Tournament IDs, one column each. */
+  tournaments: string[];
+}
+
+const { rows, tournaments } = Astro.props;
+---
+
+<section aria-labelledby="titles" class="space-y-3">
+  <h2 id="titles" class="text-2xl font-semibold tracking-tight">
+    Titles and finals
+  </h2>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Titles by organization">
+    <table class="data-table" data-sortable>
+      <caption class="sr-only">Titles and finals appearances by organization</caption>
+      <thead>
+        <tr>
+          <th scope="col">Team</th>
+          {tournaments.map((t) => (
+            <th scope="col" class="num">
+              {tournamentShortName(t)}
+            </th>
+          ))}
+          <th scope="col" class="num">
+            Titles
+          </th>
+          <th scope="col" class="num">
+            Finals
+          </th>
+          <th scope="col">Won as</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => {
+          const names = [...new Set(row.wins.map((w) => w.team))].filter(
+            (team) => teamName(team) !== orgName(row.org),
+          );
+          return (
+            <tr>
+              <th scope="row" class="font-normal">
+                <a class="link" href={paths.org(row.org)}>
+                  {orgName(row.org)}
+                </a>
+              </th>
+              {tournaments.map((t) => (
+                <td class="num">{row.titles[t] ?? "–"}</td>
+              ))}
+              <td class="num font-semibold">{row.total}</td>
+              <td class="num">{row.finals}</td>
+              <td class="text-muted">
+                {names.map((team, i) => (
+                  <>
+                    {i > 0 && ", "}
+                    <a class="link" href={paths.team(team)}>
+                      {teamName(team)}
+                    </a>
+                  </>
+                ))}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  </div>
+</section>
