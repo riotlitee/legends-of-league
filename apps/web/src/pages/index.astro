@@ -13,6 +13,7 @@ import {
   phase,
 } from "../lib/archive";
 import { withBase } from "../lib/paths";
+import { finalScore } from "../lib/format";
 
 const live = archive.editions.filter((bundle) => phase(bundle) === "live");
 /** Ended, but the final results haven't been imported yet. */
@@ -152,8 +153,8 @@ const totals = {
             )}
             {summary.final?.score && summary.runnerUp && (
               <p class="text-sm text-muted">
-                Beat <TeamLink team={summary.runnerUp} /> {Math.max(...summary.final.score)}–
-                {Math.min(...summary.final.score)} in the final
+                Beat <TeamLink team={summary.runnerUp} /> {finalScore(summary.final.score)} in the
+                final
               </p>
             )}
           </li>

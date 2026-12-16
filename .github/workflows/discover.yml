@@ -52,7 +52,10 @@ jobs:
     uses: ./.github/workflows/ingest.yml
     with:
       operation: discover
-    secrets: inherit
+    secrets:
+      LEAGUEPEDIA_BOT_USER: ${{ secrets.LEAGUEPEDIA_BOT_USER }}
+      LEAGUEPEDIA_BOT_PASSWORD: ${{ secrets.LEAGUEPEDIA_BOT_PASSWORD }}
+      DATA_BOT_PRIVATE_KEY: ${{ secrets.DATA_BOT_PRIVATE_KEY }}
 
   # Data PRs merged by the default token keep their branches (GitHub's delete-on-merge doesn't
   # apply to them). Delete data branches without an open PR, once they're a day old so an
@@ -92,4 +95,7 @@ jobs:
     uses: ./.github/workflows/ingest.yml
     with:
       operation: lineage
-    secrets: inherit
+    secrets:
+      LEAGUEPEDIA_BOT_USER: ${{ secrets.LEAGUEPEDIA_BOT_USER }}
+      LEAGUEPEDIA_BOT_PASSWORD: ${{ secrets.LEAGUEPEDIA_BOT_PASSWORD }}
+      DATA_BOT_PRIVATE_KEY: ${{ secrets.DATA_BOT_PRIVATE_KEY }}

@@ -4,8 +4,9 @@ An archive of every international League of Legends tournament (Worlds, the Mid-
 Invitational and First Stand), plus a simulation engine for replaying history and forecasting
 what comes next.
 
-> **Status:** the archive covers every completed Worlds, MSI and First Stand, with a Simulation Studio (M5). See the
-> [implementation plan](docs/plan.md) for the roadmap.
+> **Status:** the archive covers every Worlds, MSI and First Stand, with a Simulation Studio,
+> live event tracking and cross-edition stats (milestones M0–M7). The original
+> [implementation plan](docs/plan.md) explains the design; the backlog is in the GitHub issues.
 
 ## Repository layout
 

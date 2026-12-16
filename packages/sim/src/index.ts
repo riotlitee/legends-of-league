@@ -1,7 +1,4 @@
-export { Context, SimulationError, type SimulationOptions } from "./context";
-export { seedBracket, standardBracket } from "./formats/elimination";
-export { rankStandings } from "./formats/roundRobin";
-export { drawSwissPairs } from "./formats/swiss";
+export { SimulationError, type SimulationOptions } from "./context";
 export {
   DEFAULT_ELO,
   EloBook,
@@ -22,6 +19,7 @@ export {
   replayTournament,
 } from "./replay";
 export { createRng, type Rng } from "./rng";
+export { bySchedule, pairKey } from "./schedule";
 export { type Format, type Ruleset, RulesetSchema, parseRuleset } from "./ruleset";
 export { playSeries, seriesWinProbability, winsNeeded } from "./series";
 export { type MatchSummary, type StageSummary, summarizeStages } from "./summary";

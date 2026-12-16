@@ -2,6 +2,8 @@ import type { BoardMatch, BoardOptions } from "./types";
 
 const SOURCE_LABEL = { actual: "Real", picked: "Picked", simulated: "Sim" } as const;
 const day = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" });
+/** A series is over within hours of its start; after this, a missing result is overdue. */
+const RESULT_DUE_MS = 12 * 3_600_000;
 
 export function MatchBox({
   match,
@@ -13,9 +15,12 @@ export function MatchBox({
   const name = (team: string) => (team ? (teams[team]?.name ?? team) : "TBD");
   const tag = (team: string) => (team ? (teams[team]?.tag ?? team) : "TBD");
   const undecided = match.teams.every((team) => !team);
+  // Archive pages are dated by their build; the Studio renders only in the browser.
+  const overdue =
+    !match.score && !!match.start && Date.parse(match.start) + RESULT_DUE_MS < Date.now();
   const summary = match.score
     ? `${name(match.teams[0])} ${match.score[0]}–${match.score[1]} ${name(match.teams[1])}, best of ${match.bestOf}`
-    : `${name(match.teams[0])} vs ${name(match.teams[1])}, best of ${match.bestOf}, ${undecided ? "teams to be decided" : "upcoming"}`;
+    : `${name(match.teams[0])} vs ${name(match.teams[1])}, best of ${match.bestOf}, ${undecided ? "teams to be decided" : overdue ? "result pending" : "upcoming"}`;
   const simulated = showSource && match.source !== "actual";
   // Real results can't be overridden.
   const pickable = onPick !== undefined && match.source !== "actual";
@@ -63,7 +68,13 @@ export function MatchBox({
     );
   });
 
-  const status = match.score ? null : match.start ? day.format(new Date(match.start)) : "Upcoming";
+  const status = match.score
+    ? null
+    : overdue
+      ? "Result pending"
+      : match.start
+        ? day.format(new Date(match.start))
+        : "Upcoming";
   const footer = (
     <span className="flex justify-between border-t border-border px-2.5 py-0.5 text-[11px] text-muted">
       <span>

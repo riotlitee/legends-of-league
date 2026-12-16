@@ -53,7 +53,7 @@ const status = (bundle.provenance.records ?? []).find(
       <a class="link" href={`${paths.edition(bundle)}#stage-${series.stage}`}>
         {stageName(bundle, series.stage)}
       </a>{" "}
-      ·{series.round} · Bo{series.bestOf} · {formatDate(series.start)}
+      · {series.round} · Bo{series.bestOf} · {formatDate(series.start)}
       {series.patch && <> · Patch {series.patch}</>}
     </p>
     <h1 class="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-3xl font-bold tracking-tight sm:text-4xl">
@@ -79,7 +79,13 @@ const status = (bundle.provenance.records ?? []).find(
     )}
   </header>
 
-  {games.length === 0 && <p class="text-muted">No game records are available for this series.</p>}
+  {games.length === 0 && (
+    <p class="text-muted">
+      {series.score
+        ? "No game records are available for this series."
+        : `Not played yet${series.start ? `: scheduled for ${formatDate(series.start)}` : ""}.`}
+    </p>
+  )}
 
   <div class="space-y-10">
     {games.map(({ game, blue, red }) => (

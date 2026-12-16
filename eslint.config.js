@@ -27,6 +27,7 @@ export default tseslint.config(
     rules: { "@typescript-eslint/no-non-null-assertion": "off" },
   },
   {
+    // The engine is pure: no clock, I/O, console or host globals, and only the seeded Rng.
     files: ["packages/sim/**"],
     rules: {
       "no-restricted-properties": [
@@ -36,7 +37,34 @@ export default tseslint.config(
           property: "random",
           message: "Use the seeded Rng so simulations are reproducible.",
         },
+        {
+          object: "Date",
+          property: "now",
+          message: "The engine has no clock; take the time as an input.",
+        },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "NewExpression[callee.name='Date']",
+          message: "The engine has no clock; parse stored dates with Date.parse.",
+        },
+      ],
+      "no-restricted-globals": [
+        "error",
+        ...["window", "document", "globalThis", "process", "fetch", "localStorage"].map((name) => ({
+          name,
+          message: "The engine runs in any host, with no I/O.",
+        })),
+      ],
+      "no-restricted-imports": [
+        "error",
+        { patterns: [{ group: ["node:*", "fs", "path"], message: "The engine has no I/O." }] },
       ],
     },
+  },
+  {
+    files: ["packages/sim/src/**"],
+    rules: { "no-console": "error" },
   },
 );

@@ -236,3 +236,14 @@ def test_an_upcoming_edition_goes_live_with_its_first_result(
     assert load_registry(data_dir).select("worlds", "2024")[0].status == "live"
     assert render_json([started])["autoMergeSafe"] is True
     assert render_json([started])["started"] == ["worlds-2024"]
+
+
+def test_the_report_has_the_fields_the_workflow_reads(data_dir: Path, snapshot: Snapshot) -> None:
+    """`ingest.yml` reads these with jq to label and auto-merge the PR; a missing number reads
+    as `null`, which the workflow compares with 0 and so would label every PR."""
+    set_status(data_dir, "live")
+    for summary in (render_json([]), render_json([run_once(data_dir, snapshot, 1)])):
+        assert isinstance(summary["autoMergeSafe"], bool)
+        assert isinstance(summary["forced"], int) and isinstance(summary["blocked"], int)
+        assert isinstance(summary["completed"], list) and isinstance(summary["editions"], list)
+        assert all("provider" in edition for edition in summary["editions"])

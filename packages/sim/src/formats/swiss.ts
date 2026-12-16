@@ -1,13 +1,10 @@
 import { type Context, SimulationError, must } from "../context";
 import type { Rng } from "../rng";
+import { pairKey } from "../schedule";
 import type { Format } from "../ruleset";
 import type { Entrant, PlayedMatch, StageOutcome, TeamId, WinLoss } from "../types";
 
 type SwissFormat = Extract<Format, { type: "swiss" }>;
-
-export function pairKey(a: TeamId, b: TeamId): string {
-  return a < b ? `${a}|${b}` : `${b}|${a}`;
-}
 
 /**
  * Pairs teams with no rematches where possible (backtracking over a shuffled order). If no

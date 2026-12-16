@@ -1,7 +1,7 @@
 import { SimulationError, must } from "./context";
 import { type MatchupModel, coinFlip } from "./model";
 import { createRng } from "./rng";
-import { pairKey } from "./formats/swiss";
+import { bySchedule, pairKey } from "./schedule";
 import { type TournamentInput, type TournamentResult, simulateTournament } from "./tournament";
 import type { GroupsRequest, MatchSpec, PairingRequest, Resolver, Score, TeamId } from "./types";
 
@@ -42,9 +42,7 @@ export class ReplayResolver implements Resolver {
     private readonly series: readonly ScheduledSeries[],
     private readonly options: { lenient?: boolean } = {},
   ) {
-    const ordered = [...series].sort(
-      (a, b) => (a.start ?? "").localeCompare(b.start ?? "") || (a.number ?? 0) - (b.number ?? 0),
-    );
+    const ordered = [...series].sort(bySchedule);
     for (const s of ordered) this.byStage.set(s.stage, [...(this.byStage.get(s.stage) ?? []), s]);
   }
 
