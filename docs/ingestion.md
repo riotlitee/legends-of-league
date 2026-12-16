@@ -118,8 +118,9 @@ rounds being drawn and places being decided all apply as ordinary updates.
   so each live sync run also dispatches a deploy when `main` has changed since the last one.
   The site, its live forecast included, is at most about half an hour behind the data.
 - When the event is over (every participant placed, every series played), the live import
-  sets its status to `completed` in `data/editions.yaml` and re-imports it, so its records are
-  promoted to `verified`. That PR is labelled `edition-completed`, assigned to the repository
+  re-imports it as `completed`, so its records are promoted to `verified`, and only once that
+  succeeds sets its status in `data/editions.yaml` (a failed re-import leaves it `live`). The
+  status edit changes that one line and nothing else, checked before the file is written. That PR is labelled `edition-completed`, assigned to the repository
   owner, and never auto-merges: review the final results and merge it.
 - If an edition is still `live` more than two days after its end date (the sync stalled, or its
   `edition-completed` PR is waiting), the site shows it as **Results pending** with the date of

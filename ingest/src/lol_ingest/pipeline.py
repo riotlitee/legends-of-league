@@ -65,17 +65,26 @@ def run(options: RunOptions, fetch: Fetch, now: datetime) -> list[EditionReport]
     reports = []
     for spec in specs:
         report = _run_edition(spec, options, fetch_once, store, now)
+        # A status change is re-imported under the new status first, and the registry is only
+        # updated once that succeeds: a failed re-import leaves the edition's data and its
+        # status as they were (provisional and live), instead of "completed" over provisional.
         if spec.status == "upcoming" and _started(report):
+            live = spec.model_copy(update={"status": "live"})
+            report = _run_edition(live, options, fetch_once, store, now)
+            if report.errors:
+                reports.append(report)
+                continue
             set_status(options.data_dir, spec.tournament, spec.year, "live")
-            spec = spec.model_copy(update={"status": "live"})
-            report = _run_edition(spec, options, fetch_once, store, now)
+            spec = live
             report.started = True
         if spec.status == "live" and _finished(report):
-            set_status(options.data_dir, spec.tournament, spec.year, "completed")
             finished = spec.model_copy(update={"status": "completed"})
             started = report.started
             report = _run_edition(finished, options, fetch_once, store, now)
-            report.started, report.completed = started, True
+            report.started = started
+            if not report.errors:
+                set_status(options.data_dir, spec.tournament, spec.year, "completed")
+                report.completed = True
         reports.append(report)
 
     if options.operation in ("import", "refresh") and store.added:
