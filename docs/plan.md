@@ -1,13 +1,18 @@
 # Legends of League — Implementation Plan
 
+> **Historical.** This is the plan the project was built from (October 2026), kept for its
+> reasoning. Where the build differs, an *As built* note says so; for how things work now, see
+> [ingestion](ingestion.md), [data model](data-model.md) and [simulation](simulation.md). The
+> backlog lives in the GitHub issues.
+
 ## Context
 
-`plan.md` describes **Legends of League** (`legends-of-league`): an open-source platform that does two things:
+[The brief](archive/brief.md) describes **Legends of League** (`legends-of-league`): an open-source platform that does two things:
 
 - **Archive.** It holds every international League of Legends tournament, starting with Worlds (2011–), MSI (2015–) and First Stand (2025–). It should be easy to add other events later.
 - **Simulator.** It can replay, change or forecast those tournaments.
 
-The repo is empty apart from `plan.md` and `.gitattributes`. The local toolchain has Node 22.20, Python 3.12.10 and Docker 29. pnpm is not installed; we'll enable it through corepack.
+At the start, the repo was empty apart from the brief and `.gitattributes`. The local toolchain has Node 22.20, Python 3.12.10 and Docker 29. pnpm is not installed; we'll enable it through corepack.
 
 ### Decisions made so far
 
@@ -125,6 +130,11 @@ legends-of-league/
 - `data/overrides/*.yaml` holds manual, reviewed corrections. Each has an author and reason, and they are applied after provider data. This is how "versioned corrections" work.
 - `data/_meta/import-runs/*.json` holds a compact log of every import run.
 
+*As built:* there is no `data/overrides/` or `data/mappings/` yet. Identities are minted from
+Leaguepedia page names, with redirects and renames resolved through its tables (`lol-ingest
+lineage`), and corrections are made at the source on Leaguepedia. Provenance statuses are
+`verified` and `provisional`, with gaps listed separately.
+
 **Rulesets** (`rulesets/worlds/2023-swiss.json`, …) describe a pipeline of stages built from format primitives (listed in §5), with per-match series-length rules and tiebreaker policies. Editions reference a ruleset by ID and version, so a new format means a new ruleset file and no code change. The exception is a genuinely new primitive.
 
 **Simulation entities** (`SimulationScenario`, `SimulationResult`) are TS-only types. They are never written to `data/`. This is part of keeping simulated and real results strictly apart.
@@ -178,6 +188,11 @@ lol-ingest run --tournament worlds|msi|first-stand|all --year 2024|all \
 - Branch protection on `main` requires CI to pass.
 
 **Cost.** Actions minutes are free for public repos. The live cron only runs during event windows.
+
+*As built:* the live sync runs every 30 minutes all year but imports only while an edition in
+`editions.yaml` is `live` (or `upcoming`, daily), from Leaguepedia alone; there is no
+`data/live.json`. Data branches are `data/<selection>-<run>`, superseded by newer runs. See
+[ingestion](ingestion.md#live-events).
 
 ---
 
@@ -314,6 +329,9 @@ GitHub Pages serves the site under the base path `/legends-of-league/` unless we
 - **Identity curation** (org lineage, rebrands, players with the same handle) is manual, ongoing work.
 - **Rating quality.** International-only data is sparse, so Elo will be noisy early in each season. The UI will be honest about this, and users can adjust ratings.
 - **Timing.** Worlds 2026 (final on Nov 14) will finish before M6. The first real live test will probably be First Stand 2027.
+  *As built:* M6 shipped in time to follow Worlds 2026 live. It stalled from the quarterfinals on
+  (a held-back roster change disabled auto-merge, and in-progress scores failed the replay); both
+  are fixed, and a stalled edition now shows as "Results pending".
 
 ## 11. Open questions (for later; none of them blocks M0–M1)
 

@@ -5,4 +5,5 @@ ingest
 packages/schema/json
 packages/schema/src/generated.ts
 plan.md
+docs/archive
 data/**/*.json

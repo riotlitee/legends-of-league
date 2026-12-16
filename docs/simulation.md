@@ -114,9 +114,10 @@ say what is approximate.
 
 `ratingsBefore(games, date)` builds Elo only from games before an event, so pre-event odds
 never use the event's own results. `packages/data/test/calibration.test.ts` predicts every
-recorded game from earlier games only. With the three imported editions (219 games), Elo
-reaches a Brier score of 0.238 and log-loss of 0.669, against 0.250 and 0.693 for a coin flip.
-That is a real but modest edge, because most teams start without rating history.
+recorded game from earlier games only, and prints its scores. Over all 29 editions (2,296
+games, December 2026), Elo reaches a Brier score of 0.217 and log-loss of 0.623, against 0.250
+and 0.693 for a coin flip. That is a real but modest edge: teams meet internationally only a few
+times a year, so ratings carry little history into each event.
 
 ## Simulation Studio (`/simulate/`)
 
