@@ -1,3 +1,4 @@
+import { bracketHalves, bracketKey } from "../bracket";
 import { type Context, at, SimulationError, must } from "../context";
 import type { Rng } from "../rng";
 import type { Format } from "../ruleset";
@@ -89,6 +90,69 @@ function groupDraw(entrants: readonly Entrant[], rng: Rng): [TeamId, TeamId][] {
   return pairs.map(([w, r]) => [w.team, r.team]);
 }
 
+/**
+ * Pairs for the teams in `rest`, when the rest of the first round is already known. Standard
+ * seeding pairs them as in the full bracket; other methods draw among them.
+ */
+function seedRest(
+  method: SingleEliminationFormat["seeding"],
+  entrants: readonly Entrant[],
+  rest: readonly TeamId[],
+  rng: Rng,
+): [TeamId, TeamId][] {
+  if (method === "standard" && rest.length < entrants.length) {
+    const pairs = seedBracket(method, entrants, rng).filter((pair) =>
+      pair.every((team) => rest.includes(team)),
+    );
+    if (pairs.length * 2 === rest.length) return pairs;
+  }
+  return seedBracket(
+    method,
+    entrants.filter((e) => rest.includes(e.team)),
+    rng,
+  );
+}
+
+/**
+ * Whether a first round, in bracket order, is one the seeding method could have drawn: the
+ * standard bracket, group mates in opposite halves, or undefeated Swiss teams split between
+ * the halves. A random draw allows any.
+ */
+export function seedingAllows(
+  method: SingleEliminationFormat["seeding"],
+  entrants: readonly Entrant[],
+  order: readonly [TeamId, TeamId][],
+): boolean {
+  const half = bracketHalves(order);
+  switch (method) {
+    case "random":
+      return true;
+    case "standard": {
+      const teams = entrants.map((e) => e.team);
+      const standard = standardBracket(teams.length).map((seed) => at(teams, seed - 1));
+      return bracketKey(order) === bracketKey(toPairs(standard));
+    }
+    case "groupDraw":
+      return entrants.every(
+        (a) =>
+          a.group === undefined ||
+          entrants.every(
+            (b) => a === b || a.group !== b.group || half.get(a.team) !== half.get(b.team),
+          ),
+      );
+    case "swissKnockout": {
+      const losses = new Map(
+        entrants.flatMap((e) => (e.record ? [[e.team, e.record.losses]] : [])),
+      );
+      const fewest = Math.min(...losses.values());
+      if (losses.size < entrants.length || fewest === Math.max(...losses.values())) return true;
+      const top = [...losses].filter(([, l]) => l === fewest).map(([team]) => team);
+      const upper = top.filter((team) => half.get(team) === 0).length;
+      return Math.abs(2 * upper - top.length) <= 1;
+    }
+  }
+}
+
 function roundName(roundsFromEnd: number): string {
   if (roundsFromEnd === 0) return "final";
   if (roundsFromEnd === 1) return "semifinal";
@@ -113,12 +177,10 @@ export function runSingleElimination(
       entrants.find((e) => e.team === team),
       team,
     );
-  let pairs = ctx.pair({ stage, purpose: "round-1", teams: entrants.map((e) => e.team) }, (rest) =>
-    seedBracket(
-      format.seeding,
-      entrants.filter((e) => rest.includes(e.team)),
-      ctx.rng,
-    ),
+  let pairs = ctx.bracket(
+    { stage, purpose: "round-1", teams: entrants.map((e) => e.team) },
+    (rest) => seedRest(format.seeding, entrants, rest, ctx.rng),
+    (order) => seedingAllows(format.seeding, entrants, order),
   );
   if (ctx.strict && format.seeding === "standard") {
     // Standard seeding is deterministic, so a replay can check that the real bracket (and
@@ -167,14 +229,10 @@ export function runDoubleElimination(
       entrants.find((e) => e.team === team),
       team,
     );
-  const firstRound = ctx.pair(
+  const firstRound = ctx.bracket(
     { stage, purpose: "upper-round-1", teams: entrants.map((e) => e.team) },
-    (rest) =>
-      seedBracket(
-        format.seeding,
-        entrants.filter((e) => rest.includes(e.team)),
-        ctx.rng,
-      ),
+    (rest) => seedRest(format.seeding, entrants, rest, ctx.rng),
+    (order) => seedingAllows(format.seeding, entrants, order),
   );
   const matches: PlayedMatch[] = [];
   const play = (label: string, a: TeamId, b: TeamId): PlayedMatch => {

@@ -33,6 +33,7 @@ function scenarioResolver(
     },
     pairing: (request) => replay.pairing(request),
     groups: (request) => replay.groups(request),
+    bracketOrders: (request) => replay.bracketOrders(request),
     tiebreakerSeeds: (request) => replay.tiebreakerSeeds(request),
     fork: () => scenarioResolver(series, draws, picks),
   };

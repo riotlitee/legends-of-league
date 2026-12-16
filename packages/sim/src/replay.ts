@@ -4,11 +4,13 @@ import { createRng } from "./rng";
 import { bySchedule, pairKey } from "./schedule";
 import { type TournamentInput, type TournamentResult, simulateTournament } from "./tournament";
 import type {
+  BracketRequest,
   Group,
   GroupDraw,
   GroupsRequest,
   MatchSpec,
   PairingRequest,
+  PartialGroups,
   Resolver,
   Score,
   TeamId,
@@ -162,11 +164,24 @@ export class ReplayResolver implements Resolver {
   }
 
   /**
+   * Of a bracket's possible first-round orders, those that the stage's later series fit. Each
+   * series between two teams who have not lost yet in the stage is an upper-bracket match, so
+   * its teams must have won the same number of series and come from neighbouring parts of the
+   * bracket at that depth. Losers' matches (double elimination) don't constrain the order.
+   */
+  bracketOrders(request: BracketRequest): [TeamId, TeamId][][] {
+    const series = this.pending(request.stage);
+    return request.orders.filter((order) => fitsBracket(order, series));
+  }
+
+  /**
    * The stage's recorded draw, else the connected components of who played whom (named A, B,
    * ... in the order they first played). A draw must agree with the series played: strict
-   * replays fail when it does not, lenient ones fall back to the series.
+   * replays fail when it does not, lenient ones fall back to the series. A stage in progress
+   * can have more components than groups; then only the teams in each component are known to
+   * share a group, and the rest is left to the draw.
    */
-  groups(request: GroupsRequest): Group[] | undefined {
+  groups(request: GroupsRequest): Group[] | PartialGroups | undefined {
     const draw = this.drawnGroups(request);
     if (draw !== undefined) {
       const problem = this.disagreement(request, draw);
@@ -207,7 +222,7 @@ export class ReplayResolver implements Resolver {
     return undefined;
   }
 
-  private playedGroups(request: GroupsRequest): Group[] | undefined {
+  private playedGroups(request: GroupsRequest): Group[] | PartialGroups {
     const parent = new Map(request.teams.map((t) => [t, t]));
     const find = (t: TeamId): TeamId => {
       const p = must(parent.get(t), t);
@@ -225,7 +240,9 @@ export class ReplayResolver implements Resolver {
     const firstSeen = (group: TeamId[]): number =>
       (this.byStage.get(request.stage) ?? []).findIndex((s) => group.includes(s.teams[0]));
     const groups = [...components.values()].sort((a, b) => firstSeen(a) - firstSeen(b));
-    if (groups.length !== request.count && this.options.lenient) return undefined;
+    if (groups.length !== request.count && this.options.lenient) {
+      return { together: groups.filter((teams) => teams.length > 1) };
+    }
     if (groups.length !== request.count) {
       throw new SimulationError(
         `${request.stage}: series form ${groups.length} groups, ruleset expects ${request.count}`,
@@ -238,9 +255,37 @@ export class ReplayResolver implements Resolver {
 const winnerOf = (s: ScheduledSeries): TeamId | undefined =>
   s.score && s.teams[s.score[0] > s.score[1] ? 0 : 1];
 
+/** Whether a stage's series fit a first round in this bracket order (see `bracketOrders`). */
+function fitsBracket(
+  order: readonly [TeamId, TeamId][],
+  series: readonly ScheduledSeries[],
+): boolean {
+  const slot = new Map(order.flatMap((pair, i) => pair.map((team) => [team, i] as const)));
+  const wins = new Map<TeamId, number>();
+  const lost = new Set<TeamId>();
+  for (const s of series) {
+    const [a, b] = s.teams;
+    const [slotA, slotB] = [slot.get(a), slot.get(b)];
+    if (slotA === undefined || slotB === undefined || lost.has(a) || lost.has(b)) continue;
+    const round = wins.get(a) ?? 0;
+    if ((wins.get(b) ?? 0) !== round) return false;
+    // In round r (from 0), teams meet within a block of 2^r first-round pairs, coming from
+    // its two halves.
+    const block = (i: number, depth: number) => Math.floor(i / 2 ** depth);
+    const apart = round === 0 || block(slotA, round - 1) !== block(slotB, round - 1);
+    if (block(slotA, round) !== block(slotB, round) || !apart) return false;
+    const winner = winnerOf(s);
+    if (!winner) continue;
+    wins.set(winner, round + 1);
+    lost.add(winner === a ? b : a);
+  }
+  return true;
+}
+
 /**
  * Orders a round's series so that the winners of series 2k and 2k+1 meet in a later series,
- * recursively. Returns the input order if the later rounds don't pin it down.
+ * recursively. Returns the input order if the later rounds don't pin it down; the engine then
+ * picks an order that fits what is known of them (`bracketOrders`) and the format's seeding.
  */
 function bracketOrder(round: ScheduledSeries[], later: ScheduledSeries[]): ScheduledSeries[] {
   if (round.length <= 1) return round;

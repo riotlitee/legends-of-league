@@ -74,7 +74,11 @@ each opponent four times).
   how Leaguepedia placed the MSI 2019 play-in.
 - **Bracket order in replays:** when a replay starts a bracket, it orders the first round by
   who met whom later, using each winner's earliest later meeting. Schedule order is not always
-  bracket order (Worlds 2017, 2020).
+  bracket order (Worlds 2017, 2020). While the later rounds aren't set (an event in progress),
+  the order must fit whatever later series are known and the seeding: the standard bracket,
+  group mates in opposite halves (`groupDraw`), undefeated Swiss teams in opposite halves
+  (`swissKnockout`). Among the orders that qualify, schedule order wins if it is one of them,
+  since it usually is the bracket's; otherwise one is drawn.
 
 ## Replays: how rulesets are verified
 
@@ -107,7 +111,9 @@ Groups and their names come from the recorded draw (`groups.json`, passed as `dr
 is one. A strict replay fails if the draw disagrees with the series, for example two teams drawn
 apart who played each other in the stage. Without a draw, the groups are the sets of teams that
 played each other, lettered A, B, ... in the order they first played; those letters may not be
-the real ones. The Studio keeps the real draw for kept stages and for the stage it simulates from,
+the real ones. Early in a stage in progress, those sets are more than the groups: each set then
+stays in one group, and the rest are drawn around them into groups of the format's sizes. The
+Studio keeps the real draw for kept stages and for the stage it simulates from,
 as long as that stage's teams are the ones drawn.
 
 ## What forward simulation does not model yet

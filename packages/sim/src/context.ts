@@ -1,3 +1,4 @@
+import { bracketKey, bracketOrders } from "./bracket";
 import type { MatchupModel } from "./model";
 import type { Rng } from "./rng";
 import { playSeries, winsNeeded } from "./series";
@@ -24,6 +25,9 @@ export function must<T>(value: T | undefined, message: string): T {
 export function at<T>(items: readonly T[], index: number): T {
   return must(items.at(index), `index ${index} out of range (length ${items.length})`);
 }
+
+/** First-round pairs up to which every possible bracket is compared (16 teams). */
+export const MAX_BRACKET_PAIRS = 8;
 
 /** "A" for the first group, "B" for the second, and so on. */
 export const groupLetter = (index: number): string => String.fromCharCode(65 + index);
@@ -81,6 +85,47 @@ export class Context {
    * progress) and drawing the remaining teams with `draw`.
    */
   pair(request: PairingRequest, draw: (teams: TeamId[]) => [TeamId, TeamId][]): [TeamId, TeamId][] {
+    return this.pairWithFixed(request, draw).pairs;
+  }
+
+  /**
+   * A bracket's first round in bracket order (the winners of pairs 2k and 2k+1 meet next).
+   * Pairs come as in `pair`. When the resolver fixed some of them, their order is the one it
+   * says the later rounds show. While those aren't known yet (an event in progress), it is one
+   * that fits whatever is known and that the seeding allows (`allowed`): the resolver's own
+   * order if that qualifies, else one drawn at random.
+   */
+  bracket(
+    request: PairingRequest,
+    draw: (teams: TeamId[]) => [TeamId, TeamId][],
+    allowed: (order: [TeamId, TeamId][]) => boolean,
+  ): [TeamId, TeamId][] {
+    const { fixed, pairs } = this.pairWithFixed(request, draw);
+    // Drawn pairs are already in the format's bracket order. Past 16 teams, the brackets to
+    // compare grow too fast to list (315 for 16 teams, about 6e8 for 32): keep the given order.
+    if (fixed.length === 0 || !this.resolver.bracketOrders || pairs.length > MAX_BRACKET_PAIRS) {
+      return pairs;
+    }
+    const { stage, purpose } = request;
+    const known = this.resolver.bracketOrders({ stage, purpose, orders: bracketOrders(pairs) });
+    const [only] = known;
+    if (only && known.length === 1) return bracketKey(only) === bracketKey(pairs) ? pairs : only;
+    if (this.strict) {
+      throw new SimulationError(`${stage} ${purpose}: the later rounds don't fix the bracket`);
+    }
+    // Later rounds that fit no bracket are the resolver's to report (as unused series).
+    if (known.length === 0) return pairs;
+    const preferred = known.filter(allowed);
+    const choices = preferred.length > 0 ? preferred : known;
+    // The resolver's order (the schedule's) is usually the bracket's, so it wins any tie.
+    if (choices.some((order) => bracketKey(order) === bracketKey(pairs))) return pairs;
+    return at(choices, this.rng.int(choices.length));
+  }
+
+  private pairWithFixed(
+    request: PairingRequest,
+    draw: (teams: TeamId[]) => [TeamId, TeamId][],
+  ): { fixed: [TeamId, TeamId][]; pairs: [TeamId, TeamId][] } {
     const fixed = this.resolver.pairing?.(request) ?? [];
     const fixedTeams = new Set(fixed.flat());
     const rest = request.teams.filter((team) => !fixedTeams.has(team));
@@ -99,7 +144,7 @@ export class Context {
         throw new SimulationError(`${request.stage} ${request.purpose}: ${team} is not eligible`);
       }
     }
-    return pairs;
+    return { fixed, pairs };
   }
 
   tiebreakerSeeds(stage: string, teams: TeamId[]): TeamId[] {
@@ -114,13 +159,26 @@ export class Context {
     return seeds;
   }
 
-  /** The stage's groups, from the resolver or else from `draw` (named A, B, ... in order). */
-  groups(request: GroupsRequest, draw: () => TeamId[][]): Group[] {
-    const fixed = this.resolver.groups?.(request);
+  /**
+   * The stage's groups, from the resolver or else from `draw` (named A, B, ... in order). A
+   * resolver that knows only part of them (a stage in progress) passes `draw` the sets of
+   * teams that must share a group.
+   */
+  groups(request: GroupsRequest, draw: (together: TeamId[][]) => TeamId[][]): Group[] {
+    const answer = this.resolver.groups?.(request);
+    const fixed = Array.isArray(answer) ? answer : undefined;
     if (!fixed && this.strict) {
       throw new SimulationError(`${request.stage}: no group draw available`);
     }
-    const groups = fixed ?? draw().map((teams, index) => ({ name: groupLetter(index), teams }));
+    const together = answer && !Array.isArray(answer) ? answer.together : [];
+    const groups =
+      fixed ?? draw(together).map((teams, index) => ({ name: groupLetter(index), teams }));
+    const split = together.find(
+      (set) => !groups.some((group) => set.every((team) => group.teams.includes(team))),
+    );
+    if (split) {
+      throw new SimulationError(`${request.stage}: ${split.join(", ")} must share a group`);
+    }
     const teams = groups.flatMap((group) => group.teams);
     if (
       groups.length !== request.count ||
