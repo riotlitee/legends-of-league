@@ -13,6 +13,8 @@ import {
   pickKey,
   scenarioFromHash,
 } from "./scenario";
+import { type SavedScenario, savedName, withSaved } from "./saved";
+import { simulateScenario } from "./run";
 import { setupScenario } from "./setup";
 
 const worlds2024 = archive.editions.find((b) => b.edition.id === "ed:worlds-2024")!;
@@ -198,5 +200,61 @@ describe("an upcoming event", () => {
     expect(upcoming.forecast).toBeUndefined();
     const { result } = simulate(defaultScenario(upcoming.edition.slug), upcoming);
     expect(result.placements.size).toBe(upcoming.participants.length);
+  });
+});
+
+describe("a single run", () => {
+  it("is the seeded simulation, with a stable key for every match", () => {
+    const scenario = defaultScenario("worlds-2024");
+    const run = simulateScenario(payload, scenario);
+    const expected = simulate(scenario);
+    expect(run.error).toBeNull();
+    expect(run.result?.matches).toEqual(expected.result.matches);
+    expect(run.stages.map((s) => s.id)).toEqual(expected.stages.map((s) => s.id));
+    for (const stage of run.stages) {
+      expect(stage.matches.map((m) => m.key)).toEqual(
+        stage.matches.map((_, index) => `${stage.id}:${index}`),
+      );
+    }
+  });
+
+  it("reports a scenario that can't be simulated instead of throwing", () => {
+    const run = simulateScenario({ ...payload, participants: [] }, defaultScenario("worlds-2024"));
+    expect(run).toMatchObject({ result: null, stages: [], setup: null });
+    expect(run.error).toEqual(expect.any(String));
+  });
+});
+
+describe("saved scenarios", () => {
+  const stages = payload.ruleset.stages;
+
+  it("are named after the edition, the starting point, the seed and the picks", () => {
+    const scenario = defaultScenario("worlds-2024");
+    expect(savedName(scenario, "Worlds 2024", stages)).toBe(
+      "Worlds 2024 · from the start · seed 1",
+    );
+    const swiss = stages.find((s) => s.id === "swiss")!.name;
+    expect(
+      savedName({ ...scenario, from: "swiss", picks: { a: "x" } }, "Worlds 2024", stages),
+    ).toBe(`Worlds 2024 · from ${swiss} · seed 1 · 1 pick`);
+    expect(
+      savedName({ ...scenario, from: NOW, seed: "abc", picks: { a: "x", b: "y" } }, undefined),
+    ).toBe("worlds-2024 · from now · seed abc · 2 picks");
+    // Before the edition's data has loaded, a stage shows as its ID.
+    expect(savedName({ ...scenario, from: "swiss" }, "Worlds 2024")).toBe(
+      "Worlds 2024 · from swiss · seed 1",
+    );
+  });
+
+  it("put the newest first and replace an earlier save of the same scenario", () => {
+    const entry = (id: string, seed: string): SavedScenario => ({
+      id,
+      name: id,
+      savedAt: "2024-01-01T00:00:00.000Z",
+      scenario: { ...defaultScenario("worlds-2024"), seed },
+    });
+    const saved = [entry("a", "1"), entry("b", "2")];
+    expect(withSaved(saved, entry("c", "2")).map((s) => s.id)).toEqual(["c", "a"]);
+    expect(withSaved(saved, entry("d", "3")).map((s) => s.id)).toEqual(["d", "a", "b"]);
   });
 });
