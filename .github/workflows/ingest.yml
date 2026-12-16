@@ -134,9 +134,12 @@ jobs:
         if: always()
         with:
           name: ingest-${{ github.run_id }}
+          # Snapshots record what Leaguepedia returned, refreshes included (they bypass the
+          # response cache), so each data PR can be traced to its snapshotSha256.
           path: |
             .cache/reports
             .cache/leaguepedia
+            .cache/snapshots
           if-no-files-found: ignore
           retention-days: 30
 

@@ -35,12 +35,26 @@ class RunOptions:
     data_dir: Path
     force: bool = False
     status: str = "all"
+    # Where each fetched snapshot is saved, so every run (refresh included, which bypasses the
+    # response cache) keeps a record of what the provider returned. None: not saved.
+    snapshot_dir: Path | None = None
 
 
 def _snapshot_files(directory: Path) -> dict[str, bytes]:
     if not directory.exists():
         return {}
     return {path.name: path.read_bytes() for path in directory.iterdir() if path.is_file()}
+
+
+def snapshot_path(snapshot_dir: Path, slug: str, snapshot: Snapshot) -> Path:
+    """Named by the hash prefix the report shows; the file's own SHA-256 is the full hash."""
+    return snapshot_dir / f"{slug}-{snapshot.sha256()[:12]}.json"
+
+
+def save_snapshot(snapshot_dir: Path, slug: str, snapshot: Snapshot) -> Path:
+    path = snapshot_path(snapshot_dir, slug, snapshot)
+    write_text_atomic(path, snapshot.to_json())
+    return path
 
 
 def run(options: RunOptions, fetch: Fetch, now: datetime) -> list[EditionReport]:
@@ -60,6 +74,8 @@ def run(options: RunOptions, fetch: Fetch, now: datetime) -> list[EditionReport]
         key = (spec.slug, use_cache)
         if key not in snapshots:
             snapshots[key] = fetch(spec, use_cache)
+            if options.snapshot_dir is not None:
+                save_snapshot(options.snapshot_dir, spec.slug, snapshots[key])
         return snapshots[key]
 
     reports = []

@@ -65,6 +65,13 @@ uv run lol-ingest run --op validate   # offline, checks everything committed
 Provider responses are cached in `.cache/leaguepedia/`. Delete the folder, or use `refresh`, to
 see provider updates. Reports are written to `.cache/reports/report.{md,json}`.
 
+Every operation that fetches (`refresh` included, which bypasses the response cache) also saves
+each edition's raw snapshot, all the Leaguepedia rows it was normalized from, to
+`.cache/snapshots/<edition>-<hash>.json` (`--snapshot-dir` to change it). `<hash>` is the
+first 12 characters of the report's snapshot hash, and the file's SHA-256 is the full
+`snapshotSha256`, so a data PR can be traced to exactly what the provider returned. Like the
+response cache, snapshots are raw source data and are never committed.
+
 ## GitHub Actions
 
 The **Data import** workflow (`.github/workflows/ingest.yml`, manual trigger) takes these
@@ -73,8 +80,8 @@ phrase), status (only editions with that status) and auto-merge.
 
 - It runs the CLI with the `LEAGUEPEDIA_BOT_*` secrets, without a response cache, so it
   always sees current provider data.
-- The report goes to the job summary. Report and raw responses are uploaded as an artifact
-  for 30 days.
+- The report goes to the job summary. The report, raw responses and edition snapshots are
+  uploaded as an artifact for 30 days.
 - For `import` and `refresh` with changes, it opens a PR on `data/<tournament>-<year>-<run>`,
   using the report as the description, and closes older open PRs for the same selection.
 - Labels: `data`, plus `blocked-changes` or `modifies-verified` when they apply.
