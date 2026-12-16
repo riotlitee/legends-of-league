@@ -110,3 +110,80 @@ test("scenarios can be saved in the browser and opened again", async ({ page }) 
   await page.getByRole("button", { name: /^Remove/ }).click();
   await expect(page.getByText(/Saved in this browser \(/)).toHaveCount(0);
 });
+
+const scenarioInUrl = (page: import("@playwright/test").Page) => {
+  const encoded = new URL(page.url()).hash.replace(/^#s=/, "");
+  const json = Buffer.from(encoded.replaceAll("-", "+").replaceAll("_", "/"), "base64");
+  return JSON.parse(json.toString("utf8"));
+};
+
+test("a seed can be cleared and retyped", async ({ page }) => {
+  await page.goto("/simulate/#ed=msi-2024");
+  await expect(champion(page)).toBeVisible();
+  const seed = page.getByLabel("Seed");
+  await seed.click();
+  await seed.press("End");
+  await seed.press("Backspace");
+  await expect(seed).toHaveValue("");
+  await seed.pressSequentially("abc");
+  await expect(seed).toHaveValue("abc");
+  await expect.poll(() => scenarioInUrl(page).seed).toBe("abc");
+
+  // Left empty, the field goes back to the scenario's seed.
+  await seed.fill("");
+  await seed.blur();
+  await expect(seed).toHaveValue("abc");
+});
+
+test("a cleared rating goes back to the pre-event rating", async ({ page }) => {
+  await page.goto("/simulate/#ed=msi-2024");
+  const ratings = page.getByRole("region", { name: "Ratings" });
+  const rating = ratings.getByRole("spinbutton").first();
+  const preEvent = await rating.inputValue();
+  expect(Number(preEvent)).toBeGreaterThan(0);
+
+  await rating.fill("2500");
+  await expect(ratings.getByRole("button", { name: "Reset ratings" })).toBeVisible();
+  await expect.poll(() => Object.values(scenarioInUrl(page).ratings)).toEqual([2500]);
+
+  await rating.fill("");
+  await expect(rating).toHaveValue("");
+  await rating.blur();
+  await expect(rating).toHaveValue(preEvent);
+  await expect(ratings.getByRole("button", { name: "Reset ratings" })).toHaveCount(0);
+  await expect.poll(() => scenarioInUrl(page).ratings).toEqual({});
+});
+
+test("switching edition never shows the previous edition's data", async ({ page }) => {
+  await page.goto("/simulate/#ed=worlds-2024");
+  await expect(champion(page)).toBeVisible();
+  // Record the stage heading after every change to the page.
+  await page.evaluate(() => {
+    const w = window as unknown as { headings: (string | null)[] };
+    w.headings = [];
+    new MutationObserver(() => {
+      const heading = document.getElementById("run")?.textContent ?? null;
+      if (w.headings.at(-1) !== heading) w.headings.push(heading);
+    }).observe(document.body, { subtree: true, childList: true, characterData: true });
+  });
+  const file = test.info().outputPath("msi.json");
+  await import("node:fs/promises").then(({ writeFile }) =>
+    writeFile(
+      file,
+      JSON.stringify({
+        v: 1,
+        edition: "msi-2024",
+        seed: "other",
+        from: null,
+        picks: {},
+        ratings: {},
+      }),
+    ),
+  );
+  await page.getByLabel("Import scenario file").setInputFiles(file);
+  await expect(page.getByRole("heading", { name: /Mid-Season Invitational/ })).toBeVisible();
+  const headings = await page.evaluate(
+    () => (window as unknown as { headings: string[] }).headings,
+  );
+  expect(headings).toEqual([null, "One simulated 2024 Mid-Season Invitational"]);
+});
