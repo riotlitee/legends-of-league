@@ -2,6 +2,7 @@
 import { editionCoverage } from "@lol/data";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { archive, editionsNewestFirst, paths, ruleset } from "../lib/archive";
+import { percent } from "../lib/format";
 
 const rows = editionsNewestFirst.map((bundle) => ({
   bundle,
@@ -18,13 +19,11 @@ const totals = rows.reduce(
   }),
   { series: 0, games: 0, expectedGames: 0, gamesWithDraft: 0, gamesWithStats: 0 },
 );
-const pct = (part: number, whole: number) =>
-  whole === 0 ? "—" : `${Math.round((part / whole) * 100)}%`;
 const summary =
   `${archive.editions.length} editions, ${totals.series} series and ${totals.games} of ` +
-  `${totals.expectedGames} games recorded (${pct(totals.games, totals.expectedGames)}). ` +
-  `Drafts for ${pct(totals.gamesWithDraft, totals.games)} and full player statistics for ` +
-  `${pct(totals.gamesWithStats, totals.games)} of recorded games.`;
+  `${totals.expectedGames} games recorded (${percent(totals.games, totals.expectedGames)}). ` +
+  `Drafts for ${percent(totals.gamesWithDraft, totals.games)} and full player statistics for ` +
+  `${percent(totals.gamesWithStats, totals.games)} of recorded games.`;
 const repo = "https://github.com/zhenga8533/legends-of-league";
 ---
 
@@ -125,8 +124,8 @@ const repo = "https://github.com/zhenga8533/legends-of-league";
                   <span class="text-muted"> / {coverage.expectedGames}</span>
                 )}
               </td>
-              <td class="num">{pct(coverage.gamesWithDraft, coverage.games)}</td>
-              <td class="num">{pct(coverage.gamesWithStats, coverage.games)}</td>
+              <td class="num">{percent(coverage.gamesWithDraft, coverage.games)}</td>
+              <td class="num">{percent(coverage.gamesWithStats, coverage.games)}</td>
               <td class="num">{coverage.gaps}</td>
               <td>
                 <a class="link" href={`${repo}/blob/main/rulesets/${rules.id}.json`}>

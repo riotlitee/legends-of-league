@@ -163,6 +163,8 @@ export function StageBoard({
   ...options
 }: { stage: BoardStage; headingLevel?: 2 | 3 } & BoardOptions) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
+  // Rounds, groups and bracket halves sit one level below the stage's own heading.
+  const Sub = headingLevel === 2 ? "h3" : "h4";
   const columns = byLabel(stage.matches);
   const groups = [...new Set(stage.matches.flatMap((m) => (m.group ? [m.group] : [])))];
   const isRoundRobin = (matches: BoardMatch[]) => matches.some((m) => m.label === "Round robin");
@@ -183,9 +185,9 @@ export function StageBoard({
             }
             return (
               <div key={round.label} className="w-44 shrink-0 space-y-3">
-                <h3 className="text-xs font-medium uppercase tracking-wide text-muted">
+                <Sub className="text-xs font-medium uppercase tracking-wide text-muted">
                   {round.label}
-                </h3>
+                </Sub>
                 {[...pools].map(([record, matches]) => (
                   <div key={record} className="space-y-2">
                     {record && (
@@ -214,7 +216,7 @@ export function StageBoard({
             const matches = group ? stage.matches.filter((m) => m.group === group) : stage.matches;
             return (
               <div key={group} className="space-y-3">
-                {group && <h3 className="font-semibold">{group}</h3>}
+                {group && <Sub className="font-semibold">{group}</Sub>}
                 {isRoundRobin(matches) && <GroupTable matches={matches} options={options} />}
                 <MatchList matches={matches} options={options} labelled />
               </div>
@@ -251,7 +253,7 @@ export function StageBoard({
             { title: "Grand final", columns: columns.filter((c) => c.label === "Grand final") },
           ].map((part) => (
             <div key={part.title}>
-              <h3 className="mb-2 font-semibold">{part.title}</h3>
+              <Sub className="mb-2 font-semibold">{part.title}</Sub>
               <Columns columns={part.columns} options={options} />
             </div>
           ))}

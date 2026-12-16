@@ -21,6 +21,7 @@ import {
 import { withBase } from "../../lib/paths";
 import HeadToHead from "../../stats/HeadToHead";
 import { RegionTrend, type TrendSeries } from "../../stats/RegionTrend";
+import { percent } from "../../lib/format";
 
 /** Win rates need a sample: organizations with fewer international series are left out. */
 const MIN_SERIES = 15;
@@ -59,8 +60,7 @@ const trend: TrendSeries[] = crossRegion.slice(0, TREND_REGIONS).map((row) => ({
     .sort((a, b) => a.year - b.year),
 }));
 const records = gameRecords(archive);
-const percent = (wins: number, losses: number) =>
-  wins + losses === 0 ? "—" : `${((wins / (wins + losses)) * 100).toFixed(1)}%`;
+const winRate = (wins: number, losses: number) => percent(wins, wins + losses, 1);
 const regionLabel = (family: { label: string; abbreviations: string[] }) => {
   const older = family.abbreviations.filter((a) => a !== family.label);
   return older.length > 0 ? `${family.label} (${older.join(", ")})` : family.label;
@@ -210,7 +210,7 @@ const editionName = (seriesId: string) => editionOfSeries(seriesId).edition.name
                   <td class="num">
                     {row.total.wins}–{row.total.losses}
                   </td>
-                  <td class="num">{percent(row.total.wins, row.total.losses)}</td>
+                  <td class="num">{winRate(row.total.wins, row.total.losses)}</td>
                 </tr>
               );
             })}
@@ -250,7 +250,7 @@ const editionName = (seriesId: string) => editionOfSeries(seriesId).edition.name
                     return (
                       <td class="num">
                         {record
-                          ? `${percent(record.wins, record.losses)} (${record.wins}–${record.losses})`
+                          ? `${winRate(record.wins, record.losses)} (${record.wins}–${record.losses})`
                           : "—"}
                       </td>
                     );
@@ -355,11 +355,11 @@ const editionName = (seriesId: string) => editionOfSeries(seriesId).edition.name
                 <td class="num">
                   {row.series.wins}–{row.series.losses}
                 </td>
-                <td class="num font-semibold">{percent(row.series.wins, row.series.losses)}</td>
+                <td class="num font-semibold">{winRate(row.series.wins, row.series.losses)}</td>
                 <td class="num">
                   {row.games.wins}–{row.games.losses}
                 </td>
-                <td class="num">{percent(row.games.wins, row.games.losses)}</td>
+                <td class="num">{winRate(row.games.wins, row.games.losses)}</td>
               </tr>
             ))}
           </tbody>

@@ -18,6 +18,7 @@ import {
 } from "../../../lib/archive";
 import { withBase } from "../../../lib/paths";
 import { isUnderway } from "../../../lib/phase";
+import { finalScore } from "../../../lib/format";
 
 export function getStaticPaths() {
   return archive.editions.map((bundle) => ({
@@ -107,7 +108,7 @@ function sourceLabel(url: string): string {
             {" "}
             — beat <TeamLink team={summary.runnerUp} />{" "}
             <a class="link" href={paths.series(summary.final.id)}>
-              {Math.max(...summary.final.score)}–{Math.min(...summary.final.score)}
+              {finalScore(summary.final.score)}
             </a>{" "}
             in the final
           </span>

@@ -13,7 +13,7 @@ export const ScenarioSchema = z.object({
   /** Picked winners by match: `${stage}|${teamA}|${teamB}` with the teams sorted. */
   picks: z.record(z.string(), z.string()),
   /** Rating overrides by team. */
-  ratings: z.record(z.string(), z.number().finite().min(0).max(4000)),
+  ratings: z.record(z.string(), z.number().min(0).max(4000)),
 });
 
 export type Scenario = z.infer<typeof ScenarioSchema>;

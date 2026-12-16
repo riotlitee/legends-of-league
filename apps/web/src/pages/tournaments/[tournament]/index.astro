@@ -7,6 +7,7 @@ import BaseLayout from "../../../layouts/BaseLayout.astro";
 import { archive, dateRange, editionsNewestFirst, paths, phase } from "../../../lib/archive";
 import { isUnderway } from "../../../lib/phase";
 import { withBase } from "../../../lib/paths";
+import { finalScore } from "../../../lib/format";
 
 export function getStaticPaths() {
   return [...archive.entities.tournaments.values()].map((tournament) => ({
@@ -79,7 +80,7 @@ const editions = editionsNewestFirst.filter((b) => b.edition.tournament === tour
                 <td class="num">
                   {summary.final && score ? (
                     <a class="link" href={paths.series(summary.final.id)}>
-                      {Math.max(...score)}–{Math.min(...score)}
+                      {finalScore(score)}
                     </a>
                   ) : (
                     "—"

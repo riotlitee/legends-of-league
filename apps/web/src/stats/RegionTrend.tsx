@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { percent } from "../lib/format";
 
 export interface TrendSeries {
   label: string;
@@ -13,7 +14,6 @@ const PAD = { top: 16, right: 64, bottom: 28, left: 40 };
 const LABEL_GAP = 13;
 
 const rate = (p: { wins: number; losses: number }) => p.wins / (p.wins + p.losses);
-const percent = (share: number) => `${Math.round(share * 100)}%`;
 
 /**
  * Cross-region series win rate per year, one line per region. Colours come from the chart
@@ -102,7 +102,7 @@ export function RegionTrend({ series, years }: { series: TrendSeries[]; years: [
                 textAnchor="end"
                 className="fill-muted text-[11px]"
               >
-                {percent(share)}
+                {percent(share, 1)}
               </text>
             </g>
           ))}
@@ -192,7 +192,7 @@ export function RegionTrend({ series, years }: { series: TrendSeries[]; years: [
                     className="inline-block size-2 rounded-full"
                     style={{ background: `var(--series-${i + 1})` }}
                   />
-                  {s.label}: {p ? `${percent(rate(p))} (${p.wins}–${p.losses})` : "—"}
+                  {s.label}: {p ? `${percent(rate(p), 1)} (${p.wins}–${p.losses})` : "—"}
                 </li>
               ))}
             </ul>
