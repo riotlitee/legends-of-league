@@ -135,6 +135,16 @@ class RosterEntry(CanonicalModel):
     role: RosterRole
 
 
+class GroupMember(CanonicalModel):
+    """A team's group in a stage played in parallel groups, as drawn."""
+
+    stage: StageId
+    group: str = Field(
+        pattern=r"^[A-Z0-9]{1,3}$", description="The group's name without 'Group', e.g. 'A'."
+    )
+    team: TeamId
+
+
 class Placement(CanonicalModel):
     team: TeamId
     place_from: int = Field(ge=1)

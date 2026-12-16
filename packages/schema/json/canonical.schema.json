@@ -247,6 +247,32 @@
       "title": "Gap",
       "type": "object"
     },
+    "GroupMember": {
+      "additionalProperties": false,
+      "description": "A team's group in a stage played in parallel groups, as drawn.",
+      "properties": {
+        "stage": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "group": {
+          "description": "The group's name without 'Group', e.g. 'A'.",
+          "pattern": "^[A-Z0-9]{1,3}$",
+          "type": "string"
+        },
+        "team": {
+          "pattern": "^team:[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "stage",
+        "group",
+        "team"
+      ],
+      "title": "GroupMember",
+      "type": "object"
+    },
     "OrgLink": {
       "additionalProperties": false,
       "description": "Relationship to another organization, e.g. KSV acquiring Samsung Galaxy's spot.",

@@ -8,7 +8,7 @@ from lol_ingest.edition_data import Issue
 from lol_ingest.merge import MergeResult
 from lol_ingest.models import Gap
 
-RECORD_TYPES = ("edition", "series", "game", "stats", "roster", "placement")
+RECORD_TYPES = ("edition", "series", "game", "stats", "roster", "group", "placement")
 
 
 @dataclass
