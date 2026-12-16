@@ -103,6 +103,13 @@ Draws (Swiss rounds, groups, bracket positions) come from the recorded series. A
 unplayed series in a stage defines its pairing, and the engine checks that pairing is legal:
 same record, no rematch, and so on.
 
+Groups and their names come from the recorded draw (`groups.json`, passed as `draws`) when there
+is one. A strict replay fails if the draw disagrees with the series, for example two teams drawn
+apart who played each other in the stage. Without a draw, the groups are the sets of teams that
+played each other, lettered A, B, ... in the order they first played; those letters may not be
+the real ones. The Studio keeps the real draw for kept stages and for the stage it simulates from,
+as long as that stage's teams are the ones drawn.
+
 ## What forward simulation does not model yet
 
 Real draws follow constraints the engine doesn't encode yet: Swiss round-1 seed pools, region

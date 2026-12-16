@@ -10,6 +10,7 @@ export {
 export {
   actualPlacements,
   actualSeries,
+  groupDraws,
   inProgress,
   knownSeries,
   ratedGames,

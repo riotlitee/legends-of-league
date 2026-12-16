@@ -32,15 +32,16 @@ importer never guesses lineage itself.
 
 ## Per-edition records (`data/tournaments/<tournament>/<year>/`)
 
-| File                | Contents                                                                                     |
-| ------------------- | -------------------------------------------------------------------------------------------- |
-| `edition.json`      | Name, status, dates, stages, and participants with their region at the time and entry stage. |
-| `series.json`       | Series: stage, round, best-of, teams, score, winner, start (UTC), patch, MVP.                |
-| `games.json`        | Games: blue/red, winner, duration, patch, and the draft (bans and picks in order).           |
-| `player-stats.json` | One row per player per game: champion, role, KDA, gold, CS, damage, vision, build, runes.    |
-| `rosters.json`      | Registered roster entries (players and coaches) per team.                                    |
-| `results.json`      | Final placements (`placeFrom`/`placeTo` for shared places) and prize money in USD.           |
-| `provenance.json`   | Per record: provider, source reference, content hash, import run and status, plus gaps.      |
+| File                | Contents                                                                                                                            |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `edition.json`      | Name, status, dates, stages, and participants with their region at the time and entry stage.                                        |
+| `series.json`       | Series: stage, round, best-of, teams, score, winner, start (UTC), patch, MVP.                                                       |
+| `games.json`        | Games: blue/red, winner, duration, patch, and the draft (bans and picks in order).                                                  |
+| `player-stats.json` | One row per player per game: champion, role, KDA, gold, CS, damage, vision, build, runes.                                           |
+| `rosters.json`      | Registered roster entries (players and coaches) per team.                                                                           |
+| `results.json`      | Final placements (`placeFrom`/`placeTo` for shared places) and prize money in USD.                                                  |
+| `groups.json`       | Group draws, one record per team and stage (`stage`, `group` such as `"A"`, `team`). Only for editions Leaguepedia lists draws for. |
+| `provenance.json`   | Per record: provider, source reference, content hash, import run and status, plus gaps.                                             |
 
 List files hold one record per line, sorted by record key, so a data PR's diff shows exactly
 which records changed. Generated IDs follow the edition and the source schedule, for example

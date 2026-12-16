@@ -6,8 +6,6 @@ import { runRoundRobin } from "./roundRobin";
 
 type GroupsFormat = Extract<Format, { type: "groups" }>;
 
-const letter = (index: number): string => String.fromCharCode(65 + index);
-
 /**
  * Several parallel groups of the same format. Bucket lists are merged group by group, so
  * "qualified:1" lists every group winner in group order.
@@ -27,8 +25,7 @@ export function runGroups(
 
   const matches: PlayedMatch[] = [];
   const buckets: StageOutcome["buckets"] = {};
-  groups.forEach((members, index) => {
-    const group = letter(index);
+  for (const { name: group, teams: members } of groups) {
     const groupEntrants = members.map((team): Entrant => ({
       ...must(
         entrants.find((e) => e.team === team),
@@ -41,10 +38,10 @@ export function runGroups(
       format.format.type === "gsl"
         ? runGsl(format.format, stage, groupEntrants, ctx, label)
         : runRoundRobin(format.format, stage, groupEntrants, ctx, label);
-    matches.push(...outcome.matches);
+    matches.push(...outcome.matches.map((match) => ({ ...match, group })));
     for (const [name, list] of Object.entries(outcome.buckets)) {
       buckets[name] = [...(buckets[name] ?? []), ...list];
     }
-  });
+  }
   return { stage, matches, buckets };
 }

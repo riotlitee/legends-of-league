@@ -12,6 +12,8 @@ export interface MatchSpec {
 }
 
 export interface PlayedMatch extends MatchSpec {
+  /** The group's name ("A") for matches played in one of a stage's parallel groups. */
+  group?: string;
   score: Score;
   winner: TeamId;
   loser: TeamId;
@@ -27,7 +29,7 @@ export interface WinLoss {
 export interface Entrant {
   team: TeamId;
   region?: string;
-  /** Group letter the team played in, for draws that keep group mates apart. */
+  /** Name of the group the team played in, for draws that keep group mates apart. */
   group?: string;
   /** Finishing position in a round robin; a range when the team shared it with others. */
   rank?: [number, number];
@@ -54,6 +56,19 @@ export interface GroupsRequest {
   teams: TeamId[];
 }
 
+/** One of a stage's parallel groups. Names are what the event used ("A", "B"). */
+export interface Group {
+  name: string;
+  teams: TeamId[];
+}
+
+/** A team's place in a recorded group draw. */
+export interface GroupDraw {
+  stage: string;
+  group: string;
+  team: TeamId;
+}
+
 /**
  * Supplies known facts to a simulation: locked results (actual or user-picked) and fixed draws.
  * Anything it does not answer is drawn or simulated.
@@ -61,7 +76,7 @@ export interface GroupsRequest {
 export interface Resolver {
   result?(match: MatchSpec): { score: Score; source: MatchSource } | undefined;
   pairing?(request: PairingRequest): [TeamId, TeamId][] | undefined;
-  groups?(request: GroupsRequest): TeamId[][] | undefined;
+  groups?(request: GroupsRequest): Group[] | undefined;
   /**
    * Order of teams entering a tiebreaker bracket: [a, b] plays a vs b; [bye, a, b] plays a vs b,
    * then the winner vs bye; [a, b, c, d] plays a vs b and c vs d, then the winners.

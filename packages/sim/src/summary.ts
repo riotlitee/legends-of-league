@@ -24,17 +24,18 @@ export function summarizeStages(result: TournamentResult, ruleset: Ruleset): Sta
     const matches = (result.stages[definition.id]?.matches ?? []).map((match): MatchSummary => {
       const { label, teams, bestOf, score, winner, loser, source } = match;
       // Grouped matches are labelled "Group A <position>" (GSL), "Group A" (round robin) or
-      // "Group A tiebreaker".
-      const group = /^(Group [A-Z])(?: (.*))?$/.exec(label);
+      // "Group A tiebreaker"; the summary keeps the group apart from the position.
+      const group = match.group === undefined ? undefined : `Group ${match.group}`;
+      const position = group && label.startsWith(group) ? label.slice(group.length).trim() : label;
       const summary: MatchSummary = {
-        label: group ? (group[2] ?? "Round robin") : label,
+        label: group ? position || "Round robin" : label,
         teams,
         bestOf,
         score,
         winner,
         loser,
         source,
-        ...(group?.[1] ? { group: group[1] } : {}),
+        ...(group ? { group } : {}),
       };
       if (definition.format.type === "swiss") {
         summary.records = [record(teams[0]), record(teams[1])];

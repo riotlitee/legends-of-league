@@ -18,6 +18,7 @@ from lol_ingest.jsonio import (
 from lol_ingest.models import (
     Edition,
     Game,
+    GroupMember,
     Placement,
     PlayerGameStats,
     Provenance,
@@ -25,7 +26,7 @@ from lol_ingest.models import (
     Series,
 )
 
-Record = Edition | Series | Game | PlayerGameStats | RosterEntry | Placement
+Record = Edition | Series | Game | PlayerGameStats | RosterEntry | GroupMember | Placement
 
 LIST_FILES: dict[str, type[BaseModel]] = {
     "series.json": Series,
@@ -34,6 +35,8 @@ LIST_FILES: dict[str, type[BaseModel]] = {
     "rosters.json": RosterEntry,
     "results.json": Placement,
 }
+
+GROUPS_FILE = "groups.json"
 
 
 @dataclass(frozen=True)
@@ -56,6 +59,8 @@ def record_key(record: BaseModel) -> str:
             return f"stats:{record.game}/{record.player}"
         case RosterEntry():
             return f"roster:{record.team}/{record.player}/{record.role}"
+        case GroupMember():
+            return f"group:{record.stage}/{record.team}"
         case Placement():
             return f"placement:{record.team}"
     raise TypeError(f"not an edition record: {type(record).__name__}")
@@ -69,6 +74,7 @@ class EditionData:
     player_stats: list[PlayerGameStats] = field(default_factory=list)
     rosters: list[RosterEntry] = field(default_factory=list)
     placements: list[Placement] = field(default_factory=list)
+    groups: list[GroupMember] = field(default_factory=list)
 
     def records(self) -> dict[str, BaseModel]:
         items: list[BaseModel] = [
@@ -78,6 +84,7 @@ class EditionData:
             *self.player_stats,
             *self.rosters,
             *self.placements,
+            *self.groups,
         ]
         return {record_key(record): record for record in items}
 
@@ -94,6 +101,7 @@ class EditionData:
             player_stats=[r for r in ordered if isinstance(r, PlayerGameStats)],
             rosters=[r for r in ordered if isinstance(r, RosterEntry)],
             placements=[r for r in ordered if isinstance(r, Placement)],
+            groups=[r for r in ordered if isinstance(r, GroupMember)],
         )
 
 
@@ -101,6 +109,7 @@ def load_edition(directory: Path) -> tuple[EditionData, Provenance] | None:
     if not (directory / "edition.json").exists():
         return None
     lists = {name: read_records(directory / name, model) for name, model in LIST_FILES.items()}
+    groups_file = directory / GROUPS_FILE
     data = EditionData(
         edition=read_document(directory / "edition.json", Edition),
         series=lists["series.json"],  # type: ignore[arg-type]
@@ -108,6 +117,8 @@ def load_edition(directory: Path) -> tuple[EditionData, Provenance] | None:
         player_stats=lists["player-stats.json"],  # type: ignore[arg-type]
         rosters=lists["rosters.json"],  # type: ignore[arg-type]
         placements=lists["results.json"],  # type: ignore[arg-type]
+        # Only editions with group stages have this file.
+        groups=read_records(groups_file, GroupMember) if groups_file.exists() else [],
     )
     return data, read_document(directory / "provenance.json", Provenance)
 
@@ -122,6 +133,7 @@ def save_edition(directory: Path, data: EditionData, provenance: Provenance) -> 
         "player-stats.json": dumps_records(data.player_stats),
         "rosters.json": dumps_records(data.rosters),
         "results.json": dumps_records(data.placements),
+        **({GROUPS_FILE: dumps_records(data.groups)} if data.groups else {}),
         "provenance.json": dumps_sections({"gaps": provenance.gaps, "records": provenance.records}),
     }
     directory.parent.mkdir(parents=True, exist_ok=True)

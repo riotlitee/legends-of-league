@@ -13,6 +13,7 @@ export {
 export { type MonteCarloResult, type TeamOutlook, runMonteCarlo } from "./montecarlo";
 export {
   type ActualSeries,
+  type ReplayOptions,
   ReplayResolver,
   type ReplayResult,
   type ScheduledSeries,

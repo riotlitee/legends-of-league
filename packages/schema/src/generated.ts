@@ -112,6 +112,20 @@ export interface Gap {
   reason: string;
 }
 /**
+ * A team's group in a stage played in parallel groups, as drawn.
+ *
+ * This interface was referenced by `LegendsOfLeagueCanonical`'s JSON-Schema
+ * via the `definition` "GroupMember".
+ */
+export interface GroupMember {
+  stage: string;
+  /**
+   * The group's name without 'Group', e.g. 'A'.
+   */
+  group: string;
+  team: string;
+}
+/**
  * Relationship to another organization, e.g. KSV acquiring Samsung Galaxy's spot.
  *
  * This interface was referenced by `LegendsOfLeagueCanonical`'s JSON-Schema

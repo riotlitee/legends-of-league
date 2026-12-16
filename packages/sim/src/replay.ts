@@ -1,9 +1,18 @@
-import { SimulationError, must } from "./context";
+import { SimulationError, groupLetter, must } from "./context";
 import { type MatchupModel, coinFlip } from "./model";
 import { createRng } from "./rng";
 import { bySchedule, pairKey } from "./schedule";
 import { type TournamentInput, type TournamentResult, simulateTournament } from "./tournament";
-import type { GroupsRequest, MatchSpec, PairingRequest, Resolver, Score, TeamId } from "./types";
+import type {
+  Group,
+  GroupDraw,
+  GroupsRequest,
+  MatchSpec,
+  PairingRequest,
+  Resolver,
+  Score,
+  TeamId,
+} from "./types";
 
 /** A series whose teams are known, played or not. */
 export interface ScheduledSeries {
@@ -27,6 +36,13 @@ const neverSimulate: MatchupModel = {
   },
 };
 
+export interface ReplayOptions {
+  /** An event still in progress: anything not yet recorded is simulated, not an error. */
+  lenient?: boolean;
+  /** Recorded group draws. Stages without any are grouped by who played whom. */
+  draws?: readonly GroupDraw[];
+}
+
 /**
  * Answers results and draws from recorded series. Every answer is checked against the
  * engine's request, so a ruleset that disagrees with history fails loudly.
@@ -40,7 +56,7 @@ export class ReplayResolver implements Resolver {
 
   constructor(
     private readonly series: readonly ScheduledSeries[],
-    private readonly options: { lenient?: boolean } = {},
+    private readonly options: ReplayOptions = {},
   ) {
     const ordered = [...series].sort(bySchedule);
     for (const s of ordered) this.byStage.set(s.stage, [...(this.byStage.get(s.stage) ?? []), s]);
@@ -145,8 +161,53 @@ export class ReplayResolver implements Resolver {
     return [...byes, ...seeded];
   }
 
-  /** Groups are the connected components of who played whom in the stage. */
-  groups(request: GroupsRequest): TeamId[][] | undefined {
+  /**
+   * The stage's recorded draw, else the connected components of who played whom (named A, B,
+   * ... in the order they first played). A draw must agree with the series played: strict
+   * replays fail when it does not, lenient ones fall back to the series.
+   */
+  groups(request: GroupsRequest): Group[] | undefined {
+    const draw = this.drawnGroups(request);
+    if (draw !== undefined) {
+      const problem = this.disagreement(request, draw);
+      if (!problem) return draw;
+      if (!this.options.lenient) throw new SimulationError(`${request.stage}: ${problem}`);
+    }
+    return this.playedGroups(request);
+  }
+
+  private drawnGroups(request: GroupsRequest): Group[] | undefined {
+    const entries = (this.options.draws ?? []).filter((d) => d.stage === request.stage);
+    if (entries.length === 0) return undefined;
+    const byName = new Map<string, TeamId[]>();
+    for (const { group, team } of entries) byName.set(group, [...(byName.get(group) ?? []), team]);
+    return [...byName.entries()]
+      .sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true }))
+      .map(([name, teams]) => ({ name, teams }));
+  }
+
+  /** Why a draw can't be this stage's groups, if it can't. */
+  private disagreement(request: GroupsRequest, draw: Group[]): string | undefined {
+    const groupOf = new Map(draw.flatMap(({ name, teams }) => teams.map((t) => [t, name])));
+    const drawn = [...groupOf.keys()];
+    const missing = request.teams.filter((team) => !groupOf.has(team));
+    const extra = drawn.filter((team) => !request.teams.includes(team));
+    if (draw.length !== request.count) {
+      return `the draw has ${draw.length} groups, ruleset expects ${request.count}`;
+    }
+    if (missing.length > 0) return `${missing.join(", ")} not in the group draw`;
+    if (extra.length > 0) return `${extra.join(", ")} drawn but not in the stage`;
+    if (drawn.length !== draw.flatMap((group) => group.teams).length) {
+      return "a team is drawn twice";
+    }
+    const across = (this.byStage.get(request.stage) ?? []).find(
+      (s) => groupOf.get(s.teams[0]) !== groupOf.get(s.teams[1]),
+    );
+    if (across) return `${across.teams.join(" vs ")} played across groups in the draw`;
+    return undefined;
+  }
+
+  private playedGroups(request: GroupsRequest): Group[] | undefined {
     const parent = new Map(request.teams.map((t) => [t, t]));
     const find = (t: TeamId): TeamId => {
       const p = must(parent.get(t), t);
@@ -170,7 +231,7 @@ export class ReplayResolver implements Resolver {
         `${request.stage}: series form ${groups.length} groups, ruleset expects ${request.count}`,
       );
     }
-    return groups;
+    return groups.map((teams, index) => ({ name: groupLetter(index), teams }));
   }
 }
 
@@ -233,9 +294,9 @@ export interface ReplayResult {
 export function replayTournament(
   input: TournamentInput,
   series: readonly ScheduledSeries[],
-  { inProgress = false }: { inProgress?: boolean } = {},
+  { inProgress = false, draws = [] }: { inProgress?: boolean; draws?: readonly GroupDraw[] } = {},
 ): ReplayResult {
-  const resolver = new ReplayResolver(series, { lenient: inProgress });
+  const resolver = new ReplayResolver(series, { lenient: inProgress, draws });
   const result = simulateTournament(input, {
     rng: createRng("replay"),
     model: inProgress ? coinFlip : neverSimulate,

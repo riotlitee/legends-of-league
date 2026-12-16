@@ -1,0 +1,30 @@
+{
+  "run": "worlds-2018-20261216T174957Z",
+  "at": "2026-12-16T17:49:57.026175+00:00",
+  "operation": "refresh",
+  "force": false,
+  "summary": {
+    "edition": "worlds-2018",
+    "operation": "refresh",
+    "provider": "leaguepedia",
+    "snapshotSha256": "32021ea2351fea24e6c0721e21601de4cff9564f40b706dbe183c05e8fe1605d",
+    "filesChanged": true,
+    "counts": {
+      "edition": {},
+      "series": {},
+      "game": {},
+      "stats": {},
+      "roster": {},
+      "group": {
+        "added": 28
+      },
+      "placement": {}
+    },
+    "unchanged": 1577,
+    "blocked": [],
+    "errors": [],
+    "warnings": 0,
+    "gaps": 0,
+    "newEntities": []
+  }
+}

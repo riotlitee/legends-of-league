@@ -4,7 +4,9 @@ Teams and players we have not seen before are proposed as new entities (they lan
 same pull request for review). Nothing is guessed: unknown values stay empty and are reported.
 """
 
-from collections import defaultdict
+import html
+import re
+from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
@@ -18,6 +20,7 @@ from lol_ingest.models import (
     ExternalRef,
     Game,
     Gap,
+    GroupMember,
     Organization,
     Participant,
     Placement,
@@ -60,6 +63,12 @@ def _ref(key: str, value: str) -> ExternalRef:
     return ExternalRef(provider=PROVIDER, key=key, value=value)
 
 
+def _text(value: str) -> str | None:
+    """Wiki text as plain text: Cargo returns entities such as `&nbsp;` undecoded."""
+    text = " ".join(html.unescape(value).split())
+    return text or None
+
+
 def _int(value: str) -> int | None:
     return int(value) if value.strip().lstrip("-").isdigit() else None
 
@@ -92,6 +101,12 @@ def _duration(value: str) -> int | None:
 
 def _undecided(team: str) -> bool:
     return team.strip() in ("", "TBD")
+
+
+def _group_name(raw: str) -> str | None:
+    """'Group A', 'A' or 'group a' -> 'A'; anything else (no name, a sentence) -> None."""
+    name = re.sub(r"(?i)^group\s+", "", raw.strip()).upper()
+    return name if re.fullmatch(r"[A-Z0-9]{1,3}", name) else None
 
 
 def _split(value: str, sep: str) -> list[str]:
@@ -146,7 +161,7 @@ class _Normalizer:
         except IdentityError as error:
             self.issue("error", "region-unmapped", str(error))
             return None
-        name = meta.get("Name") or strip_disambiguation(page)
+        name = _text(meta.get("Name", "")) or strip_disambiguation(page)
         org_page = meta.get("OrganizationPage", "")
         org_id = None
         if org_page:
@@ -195,8 +210,8 @@ class _Normalizer:
         player = Player(
             id=player_id,
             handles=[PlayerHandle(handle=handle, active=DateRange())],
-            real_name=meta.get("Name") or None,
-            native_name=meta.get("NativeName") or None,
+            real_name=_text(meta.get("Name", "")),
+            native_name=_text(meta.get("NativeName", "")),
             country=country,
             external_refs=[_ref("OverviewPage", page)],
         )
@@ -212,6 +227,7 @@ class _Normalizer:
         rosters = self.rosters()
         placements = self.placements()
         edition = self.edition(list(series.values()))
+        groups = self.groups(list(series.values()))
         self.out.data = EditionData(
             edition=edition,
             series=sorted(series.values(), key=lambda s: s.id),
@@ -219,6 +235,7 @@ class _Normalizer:
             player_stats=stats,
             rosters=rosters,
             placements=placements,
+            groups=groups,
         )
         self.out.refs[record_key(edition)] = self.spec.leaguepedia.base_page
         return self.out
@@ -456,6 +473,43 @@ class _Normalizer:
                 entries[key] = entry
                 self.out.refs[key] = f"{row['OverviewPage']}/{row['Team']}/{row['Link']}"
         return [entries[key] for key in sorted(entries)]
+
+    def groups(self, series: list[Series]) -> list[GroupMember]:
+        """Group draws from the wiki's group tables. A table is listed by page, not stage, and a
+        page can hold several stages, so each group's stage is the one its teams played in."""
+        pages = {page.casefold(): page for page in self.pages}
+        drawn: dict[tuple[str, str], dict[str, str]] = {}
+        for row in self.tables.get("groups", []):
+            page = pages.get(row["OverviewPage"].casefold())
+            raw = row["GroupDisplay"] or row["GroupName"]
+            name = _group_name(raw)
+            if page is None:
+                continue
+            if name is None:
+                self.issue("warning", "group-name", f"{page}: unrecognized group name {raw!r}")
+                continue
+            if _undecided(row["Team"]):
+                self.gap(f"group:{page}/{name}", "teams not decided yet")
+                continue
+            team = self.team(row["Team"])
+            if team is not None:
+                drawn.setdefault((page, name), {})[team] = row["Team"]
+        members: dict[str, GroupMember] = {}
+        for (page, name), teams in sorted(drawn.items()):
+            played = Counter(s.stage for s in series if s.teams[0] in teams and s.teams[1] in teams)
+            if not played:
+                self.gap(f"group:{page}/{name}", "no series between its teams yet")
+                continue
+            stage = played.most_common(1)[0][0]
+            for team, raw_team in sorted(teams.items()):
+                member = GroupMember(stage=stage, group=name, team=team)
+                key = record_key(member)
+                if key in members:
+                    self.issue("error", "group-duplicate", f"{team} is drawn twice in {stage}")
+                    continue
+                members[key] = member
+                self.out.refs[key] = f"{page}/{name}/{raw_team}"
+        return [members[key] for key in sorted(members)]
 
     def placements(self) -> list[Placement]:
         placements: list[Placement] = []

@@ -3,6 +3,7 @@ import {
   type EditionBundle,
   actualPlacements,
   actualSeries,
+  groupDraws,
   idSlug,
   knownSeries,
   ratedGames,
@@ -51,6 +52,7 @@ export function buildPayload(bundle: EditionBundle): EditionPayload {
     participants: input.participants.map((p) => ({ ...p })),
     actualSeries: actualSeries(bundle),
     scheduledSeries: knownSeries(bundle).filter((series) => !series.score),
+    groupDraws: groupDraws(bundle),
     actualPlacements: Object.fromEntries(actualPlacements(bundle)),
     teams: Object.fromEntries(
       bundle.edition.participants.map((p) => [

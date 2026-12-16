@@ -4,6 +4,7 @@ from lol_ingest.models.edition import (
     Edition,
     Game,
     Gap,
+    GroupMember,
     Participant,
     Placement,
     PlayerGameStats,
@@ -36,6 +37,7 @@ CANONICAL_MODELS = (
     Game,
     PlayerGameStats,
     RosterEntry,
+    GroupMember,
     Placement,
     Provenance,
 )
@@ -48,6 +50,7 @@ __all__ = [
     "ExternalRef",
     "Game",
     "Gap",
+    "GroupMember",
     "OrgLink",
     "Organization",
     "Participant",

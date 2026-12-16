@@ -113,6 +113,13 @@ def validate_edition(data: EditionData, store: EntityStore) -> list[Issue]:
         if entry.team not in participants:
             error("roster-team", f"roster: {entry.team} is not a participant")
 
+    stages = {stage.id for stage in edition.stages}
+    for member in data.groups:
+        if member.team not in participants:
+            error("group-team", f"group {member.group}: {member.team} is not a participant")
+        if member.stage not in stages:
+            error("group-stage", f"group {member.group}: no stage {member.stage!r}")
+
     placed = Counter(placement.team for placement in data.placements)
     for team, count in placed.items():
         if count > 1:

@@ -1,5 +1,6 @@
 import type {
   ActualSeries,
+  GroupDraw,
   MonteCarloResult,
   Participant,
   Ruleset,
@@ -23,6 +24,8 @@ export interface EditionPayload {
   actualSeries: ActualSeries[];
   /** Upcoming series whose teams are already known (events in progress). */
   scheduledSeries: ScheduledSeries[];
+  /** Recorded group draws, including ones made for stages not played yet. */
+  groupDraws: GroupDraw[];
   actualPlacements: Record<string, [number, number]>;
   teams: Record<string, { name: string; tag: string; region: string }>;
   regions: Record<string, string>;

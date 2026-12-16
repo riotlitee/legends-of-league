@@ -1,0 +1,32 @@
+{
+  "run": "worlds-2015-20261216T174957Z",
+  "at": "2026-12-16T17:49:57.026175+00:00",
+  "operation": "refresh",
+  "force": false,
+  "summary": {
+    "edition": "worlds-2015",
+    "operation": "refresh",
+    "provider": "leaguepedia",
+    "snapshotSha256": "4df5fa9908fda80878aab8e9df7267276e0f4ea5e78591b0b58ef748f60f0d8d",
+    "filesChanged": true,
+    "counts": {
+      "edition": {},
+      "series": {},
+      "game": {},
+      "stats": {},
+      "roster": {
+        "added": 1
+      },
+      "group": {
+        "added": 16
+      },
+      "placement": {}
+    },
+    "unchanged": 977,
+    "blocked": [],
+    "errors": [],
+    "warnings": 0,
+    "gaps": 73,
+    "newEntities": []
+  }
+}

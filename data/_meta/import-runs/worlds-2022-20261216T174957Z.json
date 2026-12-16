@@ -1,0 +1,32 @@
+{
+  "run": "worlds-2022-20261216T174957Z",
+  "at": "2026-12-16T17:49:57.026175+00:00",
+  "operation": "refresh",
+  "force": false,
+  "summary": {
+    "edition": "worlds-2022",
+    "operation": "refresh",
+    "provider": "leaguepedia",
+    "snapshotSha256": "8d2f3640f38a44a32d6babb46e26cdc8353b53c1453c28616fa3fe03646b268a",
+    "filesChanged": true,
+    "counts": {
+      "edition": {},
+      "series": {},
+      "game": {},
+      "stats": {},
+      "roster": {
+        "added": 3
+      },
+      "group": {
+        "added": 28
+      },
+      "placement": {}
+    },
+    "unchanged": 1684,
+    "blocked": [],
+    "errors": [],
+    "warnings": 0,
+    "gaps": 0,
+    "newEntities": []
+  }
+}

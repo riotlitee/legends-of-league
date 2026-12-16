@@ -69,6 +69,15 @@ def test_new_entities_use_historical_region_and_no_invented_values(
     assert store.players["player:faker"].country == "KR"
 
 
+def test_names_are_plain_text(snapshot: Snapshot, spec: EditionSpec, store: EntityStore) -> None:
+    row = next(r for r in snapshot.tables["players"] if r["OverviewPage"] == "Faker")
+    row["Name"] = "Lee&nbsp;Sang-hyeok &amp; co"
+
+    normalize(snapshot, spec, store)
+
+    assert store.players["player:faker"].real_name == "Lee Sang-hyeok & co"
+
+
 def test_entry_stage_is_the_first_stage_a_team_played(
     snapshot: Snapshot, spec: EditionSpec, store: EntityStore
 ) -> None:
