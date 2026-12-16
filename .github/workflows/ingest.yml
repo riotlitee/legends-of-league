@@ -50,6 +50,11 @@ on:
       force_confirmation: { type: string, default: "" }
       status: { type: string, default: all }
       auto_merge: { type: boolean, default: false }
+    # Passed by name (not `inherit`), so callers hand over only what an import uses.
+    secrets:
+      LEAGUEPEDIA_BOT_USER: { required: false }
+      LEAGUEPEDIA_BOT_PASSWORD: { required: false }
+      DATA_BOT_PRIVATE_KEY: { required: false }
 
 permissions:
   contents: read

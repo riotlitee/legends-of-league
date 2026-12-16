@@ -132,4 +132,7 @@ jobs:
       operation: refresh
       status: active
       auto_merge: true
-    secrets: inherit
+    secrets:
+      LEAGUEPEDIA_BOT_USER: ${{ secrets.LEAGUEPEDIA_BOT_USER }}
+      LEAGUEPEDIA_BOT_PASSWORD: ${{ secrets.LEAGUEPEDIA_BOT_PASSWORD }}
+      DATA_BOT_PRIVATE_KEY: ${{ secrets.DATA_BOT_PRIVATE_KEY }}
