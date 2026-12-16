@@ -2,12 +2,16 @@ name: CI
 
 on:
   pull_request:
+    # `closed` only cancels the PR's CI still in progress (below): its jobs are skipped.
+    types: [opened, synchronize, reopened, closed]
   push:
     branches: [main]
 
 permissions:
   contents: read
 
+# One run per PR or branch: a new push cancels the run it replaces, and closing a PR (such as a
+# data PR superseded by a newer import) cancels its run.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -15,6 +19,7 @@ concurrency:
 jobs:
   python:
     name: Python (ingest)
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -35,6 +40,7 @@ jobs:
 
   web:
     name: TypeScript (web, packages)
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -53,6 +59,7 @@ jobs:
 
   e2e:
     name: E2E and accessibility
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -75,6 +82,7 @@ jobs:
 
   schema:
     name: Schema drift
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
