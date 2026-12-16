@@ -103,6 +103,42 @@ def test_a_finished_edition_is_completed_and_waits_for_review(
     assert render_json([report])["autoMergeSafe"] is False
 
 
+def without_first_roster_player(snapshot: Snapshot) -> Snapshot:
+    """Leaguepedia has dropped a roster entry that an earlier import recorded."""
+    tables = copy.deepcopy(snapshot.tables)
+    tables["rosterPlayers"] = tables["rosterPlayers"][1:]
+    return Snapshot(tables)
+
+
+def test_a_held_back_removal_does_not_stall_a_live_edition(
+    data_dir: Path, snapshot: Snapshot
+) -> None:
+    """Worlds 2026: two roster rows vanished mid-event and every later live PR waited for review,
+    so no result landed until the edition-completed PR."""
+    set_status(data_dir, "live")
+    run_once(data_dir, before_final(snapshot), 1)
+
+    report = run_once(data_dir, without_first_roster_player(places_pending(snapshot)), 2)
+
+    assert report.merge is not None
+    assert [(c.key.split(":", 1)[0], c.kind) for c in report.merge.blocked] == [
+        ("roster", "removed")
+    ]
+    assert ("series", "modified") in {
+        (c.key.split(":", 1)[0], c.kind) for c in report.merge.applied
+    }
+    assert render_json([report])["autoMergeSafe"] is True
+    assert render_json([report])["blocked"] == 1
+    assert "Blocked changes" in render_markdown([report])
+
+    # It is still held back, and listed, when the finished edition goes up for review.
+    finished = run_once(data_dir, without_first_roster_player(snapshot), 3)
+
+    assert finished.completed
+    assert finished.merge is not None and len(finished.merge.blocked) == 1
+    assert render_json([finished])["autoMergeSafe"] is False
+
+
 def test_undecided_teams_and_places_are_skipped(data_dir: Path, snapshot: Snapshot) -> None:
     set_status(data_dir, "live")
     tables = copy.deepcopy(snapshot.tables)

@@ -15,6 +15,9 @@ RECORD_TYPES = ("edition", "series", "game", "stats", "roster", "placement")
 class EditionReport:
     edition: str
     operation: str
+    # The edition's status in the registry when it was imported: live and upcoming editions
+    # hold provisional records, so changes held back from them don't need review yet.
+    status: str = ""
     provider: str | None = None
     snapshot_sha256: str | None = None
     merge: MergeResult | None = None
@@ -131,7 +134,14 @@ def render_json(reports: list[EditionReport]) -> dict[str, Any]:
         "autoMergeSafe": not any(report.errors for report in reports)
         # Finishing an edition edits the hand-curated registry and verifies its records.
         and not any(report.completed for report in reports)
-        and not any(change for report in reports if report.merge for change in report.merge.blocked)
+        # Blocked changes are left out of the files, so the rest of a live import can land.
+        # They are reported on every run until resolved, so the edition-completed PR lists them
+        # for review; holding up a live edition for them stalls it until someone notices.
+        and not any(
+            report.merge.blocked
+            for report in reports
+            if report.merge and report.status not in ("live", "upcoming")
+        )
         and not any(
             change.reason == "--force"
             for report in reports
