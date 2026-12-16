@@ -4,6 +4,7 @@ Teams and players we have not seen before are proposed as new entities (they lan
 same pull request for review). Nothing is guessed: unknown values stay empty and are reported.
 """
 
+import html
 import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable
@@ -60,6 +61,12 @@ class NormalizedEdition:
 
 def _ref(key: str, value: str) -> ExternalRef:
     return ExternalRef(provider=PROVIDER, key=key, value=value)
+
+
+def _text(value: str) -> str | None:
+    """Wiki text as plain text: Cargo returns entities such as `&nbsp;` undecoded."""
+    text = " ".join(html.unescape(value).split())
+    return text or None
 
 
 def _int(value: str) -> int | None:
@@ -154,7 +161,7 @@ class _Normalizer:
         except IdentityError as error:
             self.issue("error", "region-unmapped", str(error))
             return None
-        name = meta.get("Name") or strip_disambiguation(page)
+        name = _text(meta.get("Name", "")) or strip_disambiguation(page)
         org_page = meta.get("OrganizationPage", "")
         org_id = None
         if org_page:
@@ -203,8 +210,8 @@ class _Normalizer:
         player = Player(
             id=player_id,
             handles=[PlayerHandle(handle=handle, active=DateRange())],
-            real_name=meta.get("Name") or None,
-            native_name=meta.get("NativeName") or None,
+            real_name=_text(meta.get("Name", "")),
+            native_name=_text(meta.get("NativeName", "")),
             country=country,
             external_refs=[_ref("OverviewPage", page)],
         )
