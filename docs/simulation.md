@@ -107,7 +107,9 @@ Groups and their names come from the recorded draw (`groups.json`, passed as `dr
 is one. A strict replay fails if the draw disagrees with the series, for example two teams drawn
 apart who played each other in the stage. Without a draw, the groups are the sets of teams that
 played each other, lettered A, B, ... in the order they first played; those letters may not be
-the real ones. The Studio keeps the real draw for kept stages and for the stage it simulates from,
+the real ones. Early in a stage in progress, those sets are more than the groups: each set then
+stays in one group, and the rest are drawn around them into groups of the format's sizes. The
+Studio keeps the real draw for kept stages and for the stage it simulates from,
 as long as that stage's teams are the ones drawn.
 
 ## What forward simulation does not model yet

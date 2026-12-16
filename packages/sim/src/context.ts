@@ -114,13 +114,26 @@ export class Context {
     return seeds;
   }
 
-  /** The stage's groups, from the resolver or else from `draw` (named A, B, ... in order). */
-  groups(request: GroupsRequest, draw: () => TeamId[][]): Group[] {
-    const fixed = this.resolver.groups?.(request);
+  /**
+   * The stage's groups, from the resolver or else from `draw` (named A, B, ... in order). A
+   * resolver that knows only part of them (a stage in progress) passes `draw` the sets of
+   * teams that must share a group.
+   */
+  groups(request: GroupsRequest, draw: (together: TeamId[][]) => TeamId[][]): Group[] {
+    const answer = this.resolver.groups?.(request);
+    const fixed = Array.isArray(answer) ? answer : undefined;
     if (!fixed && this.strict) {
       throw new SimulationError(`${request.stage}: no group draw available`);
     }
-    const groups = fixed ?? draw().map((teams, index) => ({ name: groupLetter(index), teams }));
+    const together = answer && !Array.isArray(answer) ? answer.together : [];
+    const groups =
+      fixed ?? draw(together).map((teams, index) => ({ name: groupLetter(index), teams }));
+    const split = together.find(
+      (set) => !groups.some((group) => set.every((team) => group.teams.includes(team))),
+    );
+    if (split) {
+      throw new SimulationError(`${request.stage}: ${split.join(", ")} must share a group`);
+    }
     const teams = groups.flatMap((group) => group.teams);
     if (
       groups.length !== request.count ||

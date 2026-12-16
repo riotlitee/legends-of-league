@@ -9,6 +9,7 @@ import type {
   GroupsRequest,
   MatchSpec,
   PairingRequest,
+  PartialGroups,
   Resolver,
   Score,
   TeamId,
@@ -164,9 +165,11 @@ export class ReplayResolver implements Resolver {
   /**
    * The stage's recorded draw, else the connected components of who played whom (named A, B,
    * ... in the order they first played). A draw must agree with the series played: strict
-   * replays fail when it does not, lenient ones fall back to the series.
+   * replays fail when it does not, lenient ones fall back to the series. A stage in progress
+   * can have more components than groups; then only the teams in each component are known to
+   * share a group, and the rest is left to the draw.
    */
-  groups(request: GroupsRequest): Group[] | undefined {
+  groups(request: GroupsRequest): Group[] | PartialGroups | undefined {
     const draw = this.drawnGroups(request);
     if (draw !== undefined) {
       const problem = this.disagreement(request, draw);
@@ -207,7 +210,7 @@ export class ReplayResolver implements Resolver {
     return undefined;
   }
 
-  private playedGroups(request: GroupsRequest): Group[] | undefined {
+  private playedGroups(request: GroupsRequest): Group[] | PartialGroups {
     const parent = new Map(request.teams.map((t) => [t, t]));
     const find = (t: TeamId): TeamId => {
       const p = must(parent.get(t), t);
@@ -225,7 +228,9 @@ export class ReplayResolver implements Resolver {
     const firstSeen = (group: TeamId[]): number =>
       (this.byStage.get(request.stage) ?? []).findIndex((s) => group.includes(s.teams[0]));
     const groups = [...components.values()].sort((a, b) => firstSeen(a) - firstSeen(b));
-    if (groups.length !== request.count && this.options.lenient) return undefined;
+    if (groups.length !== request.count && this.options.lenient) {
+      return { together: groups.filter((teams) => teams.length > 1) };
+    }
     if (groups.length !== request.count) {
       throw new SimulationError(
         `${request.stage}: series form ${groups.length} groups, ruleset expects ${request.count}`,

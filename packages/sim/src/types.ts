@@ -62,6 +62,14 @@ export interface Group {
   teams: TeamId[];
 }
 
+/**
+ * Part of a stage's groups, for a draw not known yet (a stage in progress): each set of teams
+ * must share a group, and the draw places them and everyone else.
+ */
+export interface PartialGroups {
+  together: TeamId[][];
+}
+
 /** A team's place in a recorded group draw. */
 export interface GroupDraw {
   stage: string;
@@ -76,7 +84,7 @@ export interface GroupDraw {
 export interface Resolver {
   result?(match: MatchSpec): { score: Score; source: MatchSource } | undefined;
   pairing?(request: PairingRequest): [TeamId, TeamId][] | undefined;
-  groups?(request: GroupsRequest): Group[] | undefined;
+  groups?(request: GroupsRequest): Group[] | PartialGroups | undefined;
   /**
    * Order of teams entering a tiebreaker bracket: [a, b] plays a vs b; [bye, a, b] plays a vs b,
    * then the winner vs bye; [a, b, c, d] plays a vs b and c vs d, then the winners.
