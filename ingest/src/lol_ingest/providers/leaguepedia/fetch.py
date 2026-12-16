@@ -30,6 +30,8 @@ PLAYER_STAT_FIELDS = (
 ROSTER_FIELDS = ("OverviewPage", "Team", "Short", "Region")
 ROSTER_PLAYER_FIELDS = ("OverviewPage", "Team", "Link", "Role")
 RESULT_FIELDS = ("OverviewPage", "Team", "Place", "Prize_USD", "Showmatch")
+# Group draws, as the wiki's group standings tables record them.
+GROUP_FIELDS = ("OverviewPage", "Team", "GroupName", "GroupDisplay", "GroupN")
 TOURNAMENT_FIELDS = ("OverviewPage", "Name", "DateStart", "Date")
 TEAM_FIELDS = ("OverviewPage", "Name", "Short", "OrganizationPage")
 PLAYER_REDIRECT_FIELDS = ("AllName", "OverviewPage")
@@ -98,6 +100,7 @@ def fetch_edition(client: Client, spec: EditionSpec) -> Snapshot:
         "rosterPlayers": by_pages(
             "TournamentPlayers", ROSTER_PLAYER_FIELDS, "OverviewPage,Team,N_PlayerInTeam"
         ),
+        "groups": by_pages("TournamentGroups", GROUP_FIELDS, "OverviewPage,GroupN,Team"),
         "results": client.query(
             "TournamentResults",
             RESULT_FIELDS,
