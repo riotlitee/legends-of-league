@@ -232,3 +232,24 @@ describe("a knockout in progress whose later rounds are not recorded", () => {
     }
   });
 });
+
+describe("a large knockout in progress", () => {
+  it("keeps the schedule's order instead of comparing every bracket", () => {
+    // 32 teams: about 6e8 brackets, far too many to list. The first round is all scheduled.
+    const field = teams(32);
+    const known = Array.from({ length: 16 }, (_, i) => won(field[2 * i]!, field[2 * i + 1]!));
+    const resolver = new ReplayResolver(known, { lenient: true });
+    const outcome = runSingleElimination(
+      { type: "singleElimination", bestOf: [5, 5, 5, 5, 5], seeding: "random" },
+      "knockout",
+      field.map((team) => ({ team })),
+      context(1, { resolver }),
+    );
+    expect(resolver.unused()).toEqual([]);
+    const second = outcome.matches.filter(
+      (m) => !known.some((k) => k.teams.join() === m.teams.join()),
+    );
+    // Schedule order: winners of series 2k and 2k+1 meet next.
+    expect(second[0]?.teams).toEqual([field[0], field[2]]);
+  });
+});

@@ -26,6 +26,9 @@ export function at<T>(items: readonly T[], index: number): T {
   return must(items.at(index), `index ${index} out of range (length ${items.length})`);
 }
 
+/** First-round pairs up to which every possible bracket is compared (16 teams). */
+export const MAX_BRACKET_PAIRS = 8;
+
 /** "A" for the first group, "B" for the second, and so on. */
 export const groupLetter = (index: number): string => String.fromCharCode(65 + index);
 
@@ -98,8 +101,11 @@ export class Context {
     allowed: (order: [TeamId, TeamId][]) => boolean,
   ): [TeamId, TeamId][] {
     const { fixed, pairs } = this.pairWithFixed(request, draw);
-    // Drawn pairs are already in the format's bracket order.
-    if (fixed.length === 0 || !this.resolver.bracketOrders) return pairs;
+    // Drawn pairs are already in the format's bracket order. Past 16 teams, the brackets to
+    // compare grow too fast to list (315 for 16 teams, about 6e8 for 32): keep the given order.
+    if (fixed.length === 0 || !this.resolver.bracketOrders || pairs.length > MAX_BRACKET_PAIRS) {
+      return pairs;
+    }
     const { stage, purpose } = request;
     const known = this.resolver.bracketOrders({ stage, purpose, orders: bracketOrders(pairs) });
     const [only] = known;
