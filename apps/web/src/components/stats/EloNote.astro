@@ -14,7 +14,9 @@ import { REPO_URL } from "../../lib/corrections";
     How it works: game-level Elo with K = {DEFAULT_ELO.k}. A team new to international play starts
     at its region's mean rating. After more than {DEFAULT_ELO.breakDays} days without an
     international game, a team keeps {DEFAULT_ELO.carryover * 100}% of its distance from its
-    region's mean. The Simulation Studio uses the same model for its odds (
+    region's mean. Ratings follow organizations, so a rebrand keeps its rating. The Simulation
+    Studio uses the same model for its odds, but rates each team name on its own, so its ratings can
+    differ slightly (
     <a class="link" href={`${REPO_URL}/blob/main/docs/simulation.md#ratings-and-calibration`}>
       method and backtest
     </a>
