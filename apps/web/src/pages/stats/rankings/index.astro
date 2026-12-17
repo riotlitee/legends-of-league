@@ -1,0 +1,131 @@
+---
+import { editionSummary } from "@lol/data";
+import EloNote from "../../../components/stats/EloNote.astro";
+import TeamLink from "../../../components/TeamLink.astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import { bundleOf, history, keyName, keyTag, rankingsPaths } from "../../../lib/history";
+import { withBase } from "../../../lib/paths";
+import {
+  defaultChartTeams,
+  fractionalYear,
+  ratingRange,
+  ratingTimeline,
+} from "../../../lib/ratings";
+import { RatingHistory } from "../../../stats/RatingHistory";
+
+const timeline = ratingTimeline(history, (key) => ({ name: keyName(key), tag: keyTag(key) }));
+const chartEditions = history.editions.map((entry) => {
+  const { edition } = bundleOf(entry.edition);
+  return {
+    name: edition.name,
+    time: fractionalYear(edition.dates.end ?? edition.dates.start ?? entry.before),
+  };
+});
+
+const rows = [...history.editions].reverse().map((entry) => {
+  const bundle = bundleOf(entry.edition);
+  const { champion } = editionSummary(bundle);
+  const [top] = entry.teams;
+  // Before the first edition, every team starts at the same rating.
+  const rated = entry.teams.some((row) => row.before !== top?.before);
+  const championRank = entry.teams.findIndex((row) => row.team === champion) + 1;
+  return { entry, bundle, top: rated ? top : undefined, champion, championRank };
+});
+const championWasTop = rows.filter((row) => row.top && row.champion === row.top.team).length;
+const ratedEditions = rows.filter((row) => row.top && row.champion).length;
+---
+
+<BaseLayout
+  title="Power rankings"
+  searchable
+  description="Elo power rankings at the start of every international League of Legends tournament, and how teams' ratings changed over time."
+  breadcrumbs={[{ label: "Stats", href: withBase("/stats/") }, { label: "Power rankings" }]}
+>
+  <h1 class="mb-2 text-3xl font-bold tracking-tight sm:text-4xl">Power rankings</h1>
+  <p class="mb-4 max-w-3xl text-muted">
+    How strong teams were going into each event, and how that changed over the years, by game-level
+    Elo. Ratings follow organizations, so a rebrand keeps its rating.
+  </p>
+  <EloNote />
+
+  <div class="mt-10 space-y-12">
+    <section aria-labelledby="over-time" class="space-y-3">
+      <h2 id="over-time" class="text-2xl font-semibold tracking-tight">
+        Ratings over time
+      </h2>
+      <p class="max-w-3xl text-sm text-muted">
+        Each point is a team's rating after an event it played. Between events nothing is measured:
+        the line only joins one event to the next. The chart opens on the teams rated highest after
+        the latest event; add any team that played internationally.
+      </p>
+      <RatingHistory
+        client:visible
+        editions={chartEditions}
+        teams={timeline}
+        initial={defaultChartTeams(timeline)}
+        range={ratingRange(timeline)}
+      />
+    </section>
+
+    <section aria-labelledby="by-edition" class="space-y-3">
+      <h2 id="by-edition" class="text-2xl font-semibold tracking-tight">
+        Going into each event
+      </h2>
+      <p class="max-w-3xl text-sm text-muted">
+        The highest-rated team at the start of each event, and where the eventual champion ranked.
+        The top-rated team went on to win {championWasTop} of {ratedEditions} events. Follow an
+        event for its full ranking.
+      </p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Rankings by event">
+        <table class="data-table">
+          <caption class="sr-only">Highest-rated team going into each event, newest first</caption>
+          <thead>
+            <tr>
+              <th scope="col">Event</th>
+              <th scope="col">Rated highest</th>
+              <th scope="col" class="num">
+                Rating
+              </th>
+              <th scope="col">Champion</th>
+              <th scope="col" class="num">
+                Champion's rank
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ entry, bundle, top, champion, championRank }) => (
+              <tr>
+                <th scope="row" class="font-normal">
+                  <a class="link" href={rankingsPaths.edition(bundle)}>
+                    {bundle.edition.name}
+                  </a>
+                </th>
+                <td>
+                  {top ? (
+                    <TeamLink team={top.team} region={top.region} />
+                  ) : (
+                    <span class="text-muted">No earlier games</span>
+                  )}
+                </td>
+                <td class="num">{top ? Math.round(top.before) : "—"}</td>
+                <td>
+                  {champion ? <TeamLink team={champion} /> : <span class="text-muted">—</span>}
+                </td>
+                <td class="num">
+                  {top && championRank > 0 ? `${championRank} of ${entry.teams.length}` : "—"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="text-sm text-muted">
+        For the series the ratings got most wrong, see{" "}
+        <a class="link" href={rankingsPaths.upsets}>
+          upsets
+        </a>
+        .
+      </p>
+    </section>
+  </div>
+</BaseLayout>
