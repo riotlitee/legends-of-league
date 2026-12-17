@@ -1,0 +1,40 @@
+{
+  "run": "msi-2023-20261217T195735Z",
+  "at": "2026-12-17T19:57:35.364138+00:00",
+  "operation": "refresh",
+  "force": false,
+  "summary": {
+    "edition": "msi-2023",
+    "operation": "refresh",
+    "provider": "leaguepedia",
+    "snapshotSha256": "220b254c640859bceb761b4696e6503a026c253f3719b20ed7a23d316fa7e52b",
+    "filesChanged": true,
+    "counts": {
+      "edition": {},
+      "series": {},
+      "game": {},
+      "stats": {},
+      "roster": {},
+      "group": {
+        "added": 8
+      },
+      "placement": {}
+    },
+    "unchanged": 966,
+    "blocked": [],
+    "errors": [],
+    "warnings": 0,
+    "gaps": 0,
+    "newEntities": [],
+    "corrections": {
+      "msi-2023-group-bilibili-gaming": "applied",
+      "msi-2023-group-movistar-r7": "applied",
+      "msi-2023-group-gam-esports": "applied",
+      "msi-2023-group-golden-guardians": "applied",
+      "msi-2023-group-g2-esports": "applied",
+      "msi-2023-group-psg-talon": "applied",
+      "msi-2023-group-detonation-focusme": "applied",
+      "msi-2023-group-loud": "applied"
+    }
+  }
+}
