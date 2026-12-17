@@ -9,7 +9,7 @@ corrections:
       - https://lol.fandom.com/index.php?title=2024_Mid-Season_Invitational&oldid=4557010
       - https://en.wikipedia.org/wiki/2024_Mid-Season_Invitational
     add:
-      group: {stage: play-in, group: A, team: "team:t1"}
+      group: { stage: play-in, group: A, team: "team:t1" }
   - id: msi-2024-group-flyquest
     author: zhenga8533
     date: "2026-12-17"
@@ -18,7 +18,7 @@ corrections:
       - https://lol.fandom.com/index.php?title=2024_Mid-Season_Invitational&oldid=4557010
       - https://en.wikipedia.org/wiki/2024_Mid-Season_Invitational
     add:
-      group: {stage: play-in, group: A, team: "team:flyquest"}
+      group: { stage: play-in, group: A, team: "team:flyquest" }
   - id: msi-2024-group-psg-talon
     author: zhenga8533
     date: "2026-12-17"
@@ -27,7 +27,7 @@ corrections:
       - https://lol.fandom.com/index.php?title=2024_Mid-Season_Invitational&oldid=4557010
       - https://en.wikipedia.org/wiki/2024_Mid-Season_Invitational
     add:
-      group: {stage: play-in, group: A, team: "team:psg-talon"}
+      group: { stage: play-in, group: A, team: "team:psg-talon" }
   - id: msi-2024-group-estral-esports
     author: zhenga8533
     date: "2026-12-17"
@@ -36,7 +36,7 @@ corrections:
       - https://lol.fandom.com/index.php?title=2024_Mid-Season_Invitational&oldid=4557010
       - https://en.wikipedia.org/wiki/2024_Mid-Season_Invitational
     add:
-      group: {stage: play-in, group: A, team: "team:estral-esports"}
+      group: { stage: play-in, group: A, team: "team:estral-esports" }
   - id: msi-2024-group-top-esports
     author: zhenga8533
     date: "2026-12-17"
@@ -45,7 +45,7 @@ corrections:
       - https://lol.fandom.com/index.php?title=2024_Mid-Season_Invitational&oldid=4557010
       - https://en.wikipedia.org/wiki/2024_Mid-Season_Invitational
     add:
-      group: {stage: play-in, group: B, team: "team:top-esports"}
+      group: { stage: play-in, group: B, team: "team:top-esports" }
   - id: msi-2024-group-fnatic
     author: zhenga8533
     date: "2026-12-17"
@@ -54,7 +54,7 @@ corrections:
       - https://lol.fandom.com/index.php?title=2024_Mid-Season_Invitational&oldid=4557010
       - https://en.wikipedia.org/wiki/2024_Mid-Season_Invitational
     add:
-      group: {stage: play-in, group: B, team: "team:fnatic"}
+      group: { stage: play-in, group: B, team: "team:fnatic" }
   - id: msi-2024-group-gam-esports
     author: zhenga8533
     date: "2026-12-17"
@@ -63,7 +63,7 @@ corrections:
       - https://lol.fandom.com/index.php?title=2024_Mid-Season_Invitational&oldid=4557010
       - https://en.wikipedia.org/wiki/2024_Mid-Season_Invitational
     add:
-      group: {stage: play-in, group: B, team: "team:gam-esports"}
+      group: { stage: play-in, group: B, team: "team:gam-esports" }
   - id: msi-2024-group-loud
     author: zhenga8533
     date: "2026-12-17"
@@ -72,4 +72,4 @@ corrections:
       - https://lol.fandom.com/index.php?title=2024_Mid-Season_Invitational&oldid=4557010
       - https://en.wikipedia.org/wiki/2024_Mid-Season_Invitational
     add:
-      group: {stage: play-in, group: B, team: "team:loud"}
+      group: { stage: play-in, group: B, team: "team:loud" }

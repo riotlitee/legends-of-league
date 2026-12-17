@@ -9,7 +9,7 @@ corrections:
       - https://lol.fandom.com/index.php?title=2023_Season_World_Championship/Play-In&oldid=4531448
       - https://en.wikipedia.org/wiki/2023_League_of_Legends_World_Championship
     add:
-      group: {stage: play-in, group: A, team: "team:loud"}
+      group: { stage: play-in, group: A, team: "team:loud" }
   - id: worlds-2023-group-gam-esports
     author: zhenga8533
     date: "2026-12-17"
@@ -18,7 +18,7 @@ corrections:
       - https://lol.fandom.com/index.php?title=2023_Season_World_Championship/Play-In&oldid=4531448
       - https://en.wikipedia.org/wiki/2023_League_of_Legends_World_Championship
     add:
-      group: {stage: play-in, group: A, team: "team:gam-esports"}
+      group: { stage: play-in, group: A, team: "team:gam-esports" }
   - id: worlds-2023-group-movistar-r7
     author: zhenga8533
     date: "2026-12-17"
@@ -27,7 +27,7 @@ corrections:
       - https://lol.fandom.com/index.php?title=2023_Season_World_Championship/Play-In&oldid=4531448
       - https://en.wikipedia.org/wiki/2023_League_of_Legends_World_Championship
     add:
-      group: {stage: play-in, group: A, team: "team:movistar-r7"}
+      group: { stage: play-in, group: A, team: "team:movistar-r7" }
   - id: worlds-2023-group-psg-talon
     author: zhenga8533
     date: "2026-12-17"
@@ -36,7 +36,7 @@ corrections:
       - https://lol.fandom.com/index.php?title=2023_Season_World_Championship/Play-In&oldid=4531448
       - https://en.wikipedia.org/wiki/2023_League_of_Legends_World_Championship
     add:
-      group: {stage: play-in, group: A, team: "team:psg-talon"}
+      group: { stage: play-in, group: A, team: "team:psg-talon" }
   - id: worlds-2023-group-ctbc-flying-oyster
     author: zhenga8533
     date: "2026-12-17"
@@ -45,7 +45,7 @@ corrections:
       - https://lol.fandom.com/index.php?title=2023_Season_World_Championship/Play-In&oldid=4531448
       - https://en.wikipedia.org/wiki/2023_League_of_Legends_World_Championship
     add:
-      group: {stage: play-in, group: B, team: "team:ctbc-flying-oyster"}
+      group: { stage: play-in, group: B, team: "team:ctbc-flying-oyster" }
   - id: worlds-2023-group-detonation-focusme
     author: zhenga8533
     date: "2026-12-17"
@@ -54,7 +54,7 @@ corrections:
       - https://lol.fandom.com/index.php?title=2023_Season_World_Championship/Play-In&oldid=4531448
       - https://en.wikipedia.org/wiki/2023_League_of_Legends_World_Championship
     add:
-      group: {stage: play-in, group: B, team: "team:detonation-focusme"}
+      group: { stage: play-in, group: B, team: "team:detonation-focusme" }
   - id: worlds-2023-group-team-bds
     author: zhenga8533
     date: "2026-12-17"
@@ -63,7 +63,7 @@ corrections:
       - https://lol.fandom.com/index.php?title=2023_Season_World_Championship/Play-In&oldid=4531448
       - https://en.wikipedia.org/wiki/2023_League_of_Legends_World_Championship
     add:
-      group: {stage: play-in, group: B, team: "team:team-bds"}
+      group: { stage: play-in, group: B, team: "team:team-bds" }
   - id: worlds-2023-group-team-whales
     author: zhenga8533
     date: "2026-12-17"
@@ -72,4 +72,4 @@ corrections:
       - https://lol.fandom.com/index.php?title=2023_Season_World_Championship/Play-In&oldid=4531448
       - https://en.wikipedia.org/wiki/2023_League_of_Legends_World_Championship
     add:
-      group: {stage: play-in, group: B, team: "team:team-whales"}
+      group: { stage: play-in, group: B, team: "team:team-whales" }
