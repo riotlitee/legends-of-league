@@ -63,3 +63,23 @@ export {
   titlesByPlayer,
   titlesByRegion,
 } from "./stats";
+export {
+  type ChampionEdition,
+  type ChampionHistory,
+  type ChampionPick,
+  type ChampionPlayer,
+  type ChampionStats,
+  type ChampionSummary,
+  type ChampionTable,
+  type EditionChampions,
+  type GameChampions,
+  type PatchTable,
+  championHistory,
+  championIndex,
+  championSlug,
+  championTable,
+  comparePatches,
+  editionChampions,
+  gameChampions,
+  presence,
+} from "./champions";

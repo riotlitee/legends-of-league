@@ -1,0 +1,72 @@
+---
+import { type ChampionTable, presence } from "@lol/data";
+import { championPaths } from "../lib/champions";
+import { percent } from "../lib/format";
+
+interface Props {
+  table: ChampionTable;
+  caption: string;
+}
+
+const { table, caption } = Astro.props;
+const drafts = table.draftGames > 0;
+// Most contested first where bans are known; otherwise most picked (the table's own order).
+const rows = drafts
+  ? [...table.champions].sort(
+      (a, b) =>
+        b.contested - a.contested || b.picks - a.picks || a.champion.localeCompare(b.champion),
+    )
+  : table.champions;
+---
+
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table">
+  <table class="data-table" data-sortable>
+    <caption class="sr-only">{caption}</caption>
+    <thead>
+      <tr>
+        <th scope="col">Champion</th>
+        {drafts && (
+          <th scope="col" class="num">
+            Presence
+          </th>
+        )}
+        <th scope="col" class="num">
+          Picks
+        </th>
+        {drafts && (
+          <th scope="col" class="num">
+            Bans
+          </th>
+        )}
+        <th scope="col" class="num">
+          Pick rate
+        </th>
+        <th scope="col" class="num">
+          W–L
+        </th>
+        <th scope="col" class="num">
+          Win rate
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+      {rows.map((row) => (
+        <tr>
+          <th scope="row" class="font-normal">
+            <a class="link" href={championPaths.champion(row.champion)}>
+              {row.champion}
+            </a>
+          </th>
+          {drafts && <td class="num">{percent(presence(row, table) ?? 0, 1, 1)}</td>}
+          <td class="num">{row.picks}</td>
+          {drafts && <td class="num">{row.bans}</td>}
+          <td class="num">{percent(row.picks, table.games, 1)}</td>
+          <td class="num">
+            {row.wins}–{row.picks - row.wins}
+          </td>
+          <td class="num">{percent(row.wins, row.picks, 1)}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
