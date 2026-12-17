@@ -1,0 +1,40 @@
+{
+  "run": "worlds-2023-20261217T182220Z",
+  "at": "2026-12-17T18:22:20.108122+00:00",
+  "operation": "refresh",
+  "force": false,
+  "summary": {
+    "edition": "worlds-2023",
+    "operation": "refresh",
+    "provider": "leaguepedia",
+    "snapshotSha256": "bb034370e0de5b8bc8347678270d5787cf6414cd316af45e03c1c6dfd4697d63",
+    "filesChanged": true,
+    "counts": {
+      "edition": {},
+      "series": {},
+      "game": {},
+      "stats": {},
+      "roster": {},
+      "group": {
+        "added": 8
+      },
+      "placement": {}
+    },
+    "unchanged": 1440,
+    "blocked": [],
+    "errors": [],
+    "warnings": 0,
+    "gaps": 0,
+    "newEntities": [],
+    "corrections": {
+      "worlds-2023-group-loud": "applied",
+      "worlds-2023-group-gam-esports": "applied",
+      "worlds-2023-group-movistar-r7": "applied",
+      "worlds-2023-group-psg-talon": "applied",
+      "worlds-2023-group-ctbc-flying-oyster": "applied",
+      "worlds-2023-group-detonation-focusme": "applied",
+      "worlds-2023-group-team-bds": "applied",
+      "worlds-2023-group-team-whales": "applied"
+    }
+  }
+}
