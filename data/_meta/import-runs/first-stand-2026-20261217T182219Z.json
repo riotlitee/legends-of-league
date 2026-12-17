@@ -1,0 +1,40 @@
+{
+  "run": "first-stand-2026-20261217T182219Z",
+  "at": "2026-12-17T18:22:19.776307+00:00",
+  "operation": "refresh",
+  "force": false,
+  "summary": {
+    "edition": "first-stand-2026",
+    "operation": "refresh",
+    "provider": "leaguepedia",
+    "snapshotSha256": "c16d32d55edf46fd04fc92143b7737502dd4c34a2a4938e74cc1e3ffba9a0cb9",
+    "filesChanged": true,
+    "counts": {
+      "edition": {},
+      "series": {},
+      "game": {},
+      "stats": {},
+      "roster": {},
+      "group": {
+        "added": 8
+      },
+      "placement": {}
+    },
+    "unchanged": 579,
+    "blocked": [],
+    "errors": [],
+    "warnings": 0,
+    "gaps": 0,
+    "newEntities": [],
+    "corrections": {
+      "first-stand-2026-group-bilibili-gaming": "applied",
+      "first-stand-2026-group-g2-esports": "applied",
+      "first-stand-2026-group-team-secret-whales": "applied",
+      "first-stand-2026-group-bnk-fearx": "applied",
+      "first-stand-2026-group-gen-g": "applied",
+      "first-stand-2026-group-lyon": "applied",
+      "first-stand-2026-group-loud": "applied",
+      "first-stand-2026-group-jd-gaming": "applied"
+    }
+  }
+}
