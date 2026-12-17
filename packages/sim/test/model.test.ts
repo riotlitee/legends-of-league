@@ -56,4 +56,36 @@ describe("Elo", () => {
     expect(ratingsBefore(games, "2024-10-01").rating("a")).toBeGreaterThan(1500);
     expect(ratingsBefore(games, "2024-05-01").ratings.size).toBe(0);
   });
+
+  it("previews the rating a team carries into its next game", () => {
+    const book = new EloBook({ initial: 1500, k: 32, carryover: 0.5, breakDays: 60 });
+    for (let i = 0; i < 9; i++) book.record(game(`2024-01-0${i + 1}`, "a", "b", "a", ["x", "y"]));
+    const soon = Date.parse("2024-02-01");
+    const later = Date.parse("2024-06-01");
+    expect(book.ratingAt("a", "x", soon)).toBe(book.rating("a"));
+    // Unseen teams start at their region's mean, and nothing is recorded by previewing.
+    expect(book.ratingAt("c", "x", later)).toBe(book.regionMean("x"));
+    expect(book.ratings.has("c")).toBe(false);
+    // After a break, the preview is the regressed rating the next game starts from: the one
+    // `record` uses for the pre-game probability.
+    const preview = [book.ratingAt("a", "x", later), book.ratingAt("b", "y", later)] as const;
+    const expected = book.record(game("2024-06-01", "a", "b", "b", ["x", "y"]));
+    expect(expected).toBe(eloWinProbability(preview[0], preview[1]));
+  });
+
+  it("previews a region change with the team counted in its new region", () => {
+    const book = new EloBook({ initial: 1500, k: 32, carryover: 0.5, breakDays: 60 });
+    for (let i = 0; i < 5; i++) book.record(game(`2024-01-0${i + 1}`, "a", "b", "a", ["x", "y"]));
+    book.record(game("2024-01-08", "c", "d", "c", ["z", "y"]));
+    const [a, c] = [book.rating("a"), book.rating("c")];
+    // Moving from x to z, "a" regresses towards the mean of z's teams with itself among them,
+    // as `record` does once it has moved the team.
+    const mean = (a + c) / 2;
+    const preview = book.ratingAt("a", "z", Date.parse("2024-06-01"));
+    expect(preview).toBeCloseTo(mean + (a - mean) * 0.5, 9);
+    const d = book.ratingAt("d", "y", Date.parse("2024-06-01"));
+    expect(book.record(game("2024-06-01", "a", "d", "a", ["z", "y"]))).toBe(
+      eloWinProbability(preview, d),
+    );
+  });
 });

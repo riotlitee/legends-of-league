@@ -49,9 +49,7 @@ export class EloBook {
   constructor(private readonly options: EloOptions = DEFAULT_ELO) {}
 
   regionMean(region: string): number {
-    const values = [...this.ratings].filter(([team]) => this.regionOf.get(team) === region);
-    if (values.length === 0) return this.options.initial;
-    return values.reduce((sum, [, rating]) => sum + rating, 0) / values.length;
+    return this.meanWith(region);
   }
 
   rating(team: TeamId): number {
@@ -72,18 +70,33 @@ export class EloBook {
     return expected;
   }
 
-  private prepare(team: TeamId, region: string, when: number): void {
+  /**
+   * The rating `team` would carry into a game at `when` (epoch ms) as a member of `region`,
+   * without recording anything: the region's mean if the book has not seen the team, regressed
+   * toward that mean after a long break, and its current rating otherwise.
+   */
+  ratingAt(team: TeamId, region: string, when: number): number {
     const current = this.ratings.get(team);
-    this.regionOf.set(team, region);
-    if (current === undefined) {
-      this.ratings.set(team, this.regionMean(region));
-      return;
-    }
+    if (current === undefined) return this.meanWith(region);
     const last = this.lastPlayed.get(team) ?? when;
-    if ((when - last) / 86_400_000 > this.options.breakDays) {
-      const mean = this.regionMean(region);
-      this.ratings.set(team, mean + (current - mean) * this.options.carryover);
-    }
+    if ((when - last) / 86_400_000 <= this.options.breakDays) return current;
+    const mean = this.meanWith(region, team);
+    return mean + (current - mean) * this.options.carryover;
+  }
+
+  private prepare(team: TeamId, region: string, when: number): void {
+    const rating = this.ratingAt(team, region, when);
+    this.regionOf.set(team, region);
+    this.ratings.set(team, rating);
+  }
+
+  /** Mean rating of `region`'s teams, counting `member` in it whatever region it had before. */
+  private meanWith(region: string, member?: TeamId): number {
+    const values = [...this.ratings].filter(
+      ([team]) => team === member || this.regionOf.get(team) === region,
+    );
+    if (values.length === 0) return this.options.initial;
+    return values.reduce((sum, [, rating]) => sum + rating, 0) / values.length;
   }
 }
 

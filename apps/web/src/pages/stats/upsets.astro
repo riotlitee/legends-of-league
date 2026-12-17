@@ -1,0 +1,303 @@
+---
+import { type SeriesOdds, brierScore, calibration, upsets, winnerChance } from "@lol/data";
+import EloNote from "../../components/stats/EloNote.astro";
+import TeamLink from "../../components/TeamLink.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { archive, formatDate, paths, teamName } from "../../lib/archive";
+import { percent } from "../../lib/format";
+import { bundleOf, history, keyName, keyPath, rankingsPaths } from "../../lib/history";
+import { withBase } from "../../lib/paths";
+import {
+  CALIBRATION_EDGES,
+  TOP_UPSETS,
+  TOP_UPSET_TEAMS,
+  biggestUpsetByEdition,
+  scoreLine,
+  sides,
+  upsetsByTeam,
+} from "../../lib/ratings";
+import { Calibration } from "../../stats/Calibration";
+
+const all = history.series;
+const list = upsets(all);
+const byEdition = biggestUpsetByEdition(all);
+const byTeam = upsetsByTeam(all).slice(0, TOP_UPSET_TEAMS);
+const bins = calibration(all, CALIBRATION_EDGES).filter((bin) => bin.series > 0);
+const binLabel = (bin: { low: number; high: number }) =>
+  `${Math.round(bin.low * 100)}–${Math.round(bin.high * 100)}%`;
+const formats = [1, 3, 5].map((bestOf) => {
+  const series = all.filter((odds) => odds.bestOf === bestOf);
+  return { bestOf, series: series.length, upsets: upsets(series).length };
+});
+const starts = new Map(
+  archive.editions.flatMap((bundle) => bundle.series.map((s) => [s.id, s.start] as const)),
+);
+const chance = (odds: SeriesOdds) => percent(winnerChance(odds), 1, 1);
+const editionOf = (odds: SeriesOdds) => bundleOf(odds.edition);
+const favouritesWon = bins.reduce((sum, bin) => sum + bin.won, 0);
+const favouritesPredicted = bins.reduce((sum, bin) => sum + bin.predicted * bin.series, 0);
+---
+
+<BaseLayout
+  title="Upsets"
+  searchable
+  description="The least likely results in international League of Legends, by each series' pre-match Elo odds, and how well those odds held up."
+  breadcrumbs={[{ label: "Stats", href: withBase("/stats/") }, { label: "Upsets" }]}
+>
+  <h1 class="mb-2 text-3xl font-bold tracking-tight sm:text-4xl">Upsets</h1>
+  <p class="mb-4 max-w-3xl text-muted">
+    The series that were least likely to happen. Each series gets a pre-match chance from both
+    teams' Elo ratings, using games before that series only, and its format: a Bo5 gives the
+    stronger team more room than a Bo1. An upset is a win by the team with under a 50% chance. See
+    also the{" "}
+    <a class="link" href={rankingsPaths.index}>
+      power rankings
+    </a>
+    .
+  </p>
+  <EloNote />
+
+  <p class="mt-6 max-w-3xl">
+    Underdogs won {list.length.toLocaleString("en")} of {all.length.toLocaleString("en")} series (
+    {percent(list.length, all.length)}):{" "}
+    {formats
+      .map(
+        (f) => `${percent(f.upsets, f.series)} of ${f.series.toLocaleString("en")} Bo${f.bestOf}s`,
+      )
+      .join(", ")}
+    .
+  </p>
+
+  <nav aria-label="Sections" class="my-8 flex flex-wrap gap-2 text-sm">
+    {[
+      ["biggest", "Biggest upsets"],
+      ["by-event", "By event"],
+      ["by-team", "By team"],
+      ["calibration", "Calibration"],
+    ].map(([id, label]) => (
+      <a class="btn" href={`#${id}`}>
+        {label}
+      </a>
+    ))}
+  </nav>
+
+  <div class="space-y-12">
+    <section aria-labelledby="biggest" class="space-y-3">
+      <h2 id="biggest" class="text-2xl font-semibold tracking-tight">
+        Biggest upsets
+      </h2>
+      <p class="max-w-3xl text-sm text-muted">
+        The {TOP_UPSETS} series won by the team with the smallest pre-match chance.
+      </p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Biggest upsets">
+        <table class="data-table">
+          <caption class="sr-only">Biggest upsets by the winner's pre-match chance</caption>
+          <thead>
+            <tr>
+              <th scope="col" class="num">
+                #
+              </th>
+              <th scope="col">Winner</th>
+              <th scope="col">Beat</th>
+              <th scope="col" class="num">
+                Score
+              </th>
+              <th scope="col" class="num">
+                Winner's chance
+              </th>
+              <th scope="col">Event</th>
+              <th scope="col">Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.slice(0, TOP_UPSETS).map((odds, index) => {
+              const { winner, loser } = sides(odds);
+              return (
+                <tr>
+                  <td class="num">{index + 1}</td>
+                  <th scope="row" class="font-normal">
+                    <TeamLink team={winner} />
+                  </th>
+                  <td>
+                    <TeamLink team={loser} />
+                  </td>
+                  <td class="num">
+                    <a class="link" href={paths.series(odds.series)}>
+                      {scoreLine(odds)}
+                    </a>
+                  </td>
+                  <td class="num font-semibold">{chance(odds)}</td>
+                  <td>
+                    <a class="link" href={paths.edition(editionOf(odds))}>
+                      {editionOf(odds).edition.name}
+                    </a>
+                  </td>
+                  <td>{formatDate(starts.get(odds.series))}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="by-event" class="space-y-3">
+      <h2 id="by-event" class="text-2xl font-semibold tracking-tight">
+        Biggest upset at each event
+      </h2>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Biggest upset at each event">
+        <table class="data-table">
+          <caption class="sr-only">Biggest upset at each event, newest first</caption>
+          <thead>
+            <tr>
+              <th scope="col">Event</th>
+              <th scope="col">Winner</th>
+              <th scope="col">Beat</th>
+              <th scope="col" class="num">
+                Score
+              </th>
+              <th scope="col" class="num">
+                Winner's chance
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {[...archive.editions].reverse().flatMap((bundle) => {
+              const odds = byEdition.get(bundle.edition.id);
+              if (!odds) return [];
+              const { winner, loser } = sides(odds);
+              return [
+                <tr>
+                  <th scope="row" class="font-normal">
+                    <a class="link" href={paths.edition(bundle)}>
+                      {bundle.edition.name}
+                    </a>
+                  </th>
+                  <td>
+                    <TeamLink team={winner} />
+                  </td>
+                  <td>
+                    <TeamLink team={loser} />
+                  </td>
+                  <td class="num">
+                    <a class="link" href={paths.series(odds.series)}>
+                      {scoreLine(odds)}
+                    </a>
+                  </td>
+                  <td class="num font-semibold">{chance(odds)}</td>
+                </tr>,
+              ];
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="by-team" class="space-y-3">
+      <h2 id="by-team" class="text-2xl font-semibold tracking-tight">
+        Upsets by team
+      </h2>
+      <p class="max-w-3xl text-sm text-muted">
+        The {TOP_UPSET_TEAMS} teams with the most series won as the underdog, with the series they
+        lost as the favourite. Teams are counted by organization.
+      </p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Upsets by team">
+        <table class="data-table" data-sortable>
+          <caption class="sr-only">
+            Series won as the underdog and lost as the favourite, by team
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Team</th>
+              <th scope="col" class="num">
+                Won as underdog
+              </th>
+              <th scope="col" class="num">
+                Lost as favourite
+              </th>
+              <th scope="col">Biggest upset win</th>
+            </tr>
+          </thead>
+          <tbody>
+            {byTeam.map((row) => {
+              const { loser } = sides(row.biggest);
+              return (
+                <tr>
+                  <th scope="row" class="font-normal">
+                    <a class="link" href={keyPath(row.key)}>
+                      {keyName(row.key)}
+                    </a>
+                  </th>
+                  <td class="num">{row.wins}</td>
+                  <td class="num">{row.losses}</td>
+                  <td>
+                    <a class="link" href={paths.series(row.biggest.series)}>
+                      {chance(row.biggest)} against {teamName(loser)},{" "}
+                      {editionOf(row.biggest).edition.name}
+                    </a>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="calibration" class="space-y-3">
+      <h2 id="calibration" class="text-2xl font-semibold tracking-tight">
+        Calibration
+      </h2>
+      <p class="max-w-3xl text-sm text-muted">
+        Did favourites win as often as the model said? Series are grouped by the favourite's
+        pre-match chance. Across all of them, favourites were expected to win{" "}
+        {Math.round(favouritesPredicted).toLocaleString("en")} and won{" "}
+        {favouritesWon.toLocaleString("en")}: dots above the diagonal mean favourites did better
+        than predicted. The series predictions score a Brier score of {brierScore(all).toFixed(3)},
+        against 0.250 for a coin flip.
+      </p>
+      <Calibration
+        client:visible
+        bins={bins.map((bin) => ({
+          label: binLabel(bin),
+          series: bin.series,
+          predicted: bin.predicted,
+          won: bin.won,
+        }))}
+      />
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Calibration">
+        <table class="data-table max-w-2xl">
+          <caption class="sr-only">Favourites' predicted and actual series wins, by chance</caption>
+          <thead>
+            <tr>
+              <th scope="col">Favourite's chance</th>
+              <th scope="col" class="num">
+                Series
+              </th>
+              <th scope="col" class="num">
+                Predicted
+              </th>
+              <th scope="col" class="num">
+                Won
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {bins.map((bin) => (
+              <tr>
+                <th scope="row" class="font-normal">
+                  {binLabel(bin)}
+                </th>
+                <td class="num">{bin.series}</td>
+                <td class="num">{percent(bin.predicted, 1, 1)}</td>
+                <td class="num">
+                  {percent(bin.won, bin.series, 1)} ({bin.won})
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

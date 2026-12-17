@@ -15,6 +15,7 @@ import TitlesSection from "../../components/stats/TitlesSection.astro";
 import WinRatesSection from "../../components/stats/WinRatesSection.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { archive } from "../../lib/archive";
+import { withBase } from "../../lib/paths";
 import { TOP_PLAYERS, seriesWinRates, tournamentsByAge, yearSpan } from "../../lib/stats";
 
 const tournaments = tournamentsByAge(archive.entities.tournaments.keys(), archive.editions);
@@ -28,10 +29,21 @@ const span = yearSpan(archive.editions.map((b) => b.edition.year));
   breadcrumbs={[{ label: "Stats" }]}
 >
   <h1 class="mb-2 text-3xl font-bold tracking-tight sm:text-4xl">Stats</h1>
-  <p class="mb-8 max-w-3xl text-muted">
+  <p class="mb-4 max-w-3xl text-muted">
     Across every edition in the archive. Teams are counted by organization, so a rebrand keeps its
     history (SK Telecom T1 and T1 count together), following Leaguepedia's record of renames.
     Acquired spots start a new history.
+  </p>
+  <p class="mb-8 max-w-3xl">
+    More analysis from Elo ratings:{" "}
+    <a class="link" href={withBase("/stats/rankings/")}>
+      power rankings
+    </a>{" "}
+    and{" "}
+    <a class="link" href={withBase("/stats/upsets/")}>
+      upsets
+    </a>
+    .
   </p>
 
   <nav aria-label="Sections" class="mb-10 flex flex-wrap gap-2 text-sm">

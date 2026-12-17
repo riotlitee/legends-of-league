@@ -1,0 +1,143 @@
+---
+import { type EditionRatings, actualPlacements, idSlug, placeText } from "@lol/data";
+import EloNote from "../../../../components/stats/EloNote.astro";
+import TeamLink from "../../../../components/TeamLink.astro";
+import BaseLayout from "../../../../layouts/BaseLayout.astro";
+import { formatDate, paths } from "../../../../lib/archive";
+import { bundleOf, history, rankingsPaths } from "../../../../lib/history";
+import { withBase } from "../../../../lib/paths";
+import { ratingChange } from "../../../../lib/ratings";
+
+export function getStaticPaths() {
+  return history.editions.map((entry, index) => {
+    const { edition } = bundleOf(entry.edition);
+    return {
+      params: { tournament: idSlug(edition.tournament), year: String(edition.year) },
+      props: {
+        entry,
+        previous: history.editions[index - 1]?.edition,
+        next: history.editions[index + 1]?.edition,
+      },
+    };
+  });
+}
+
+interface Props {
+  entry: EditionRatings;
+  previous?: string;
+  next?: string;
+}
+
+const { entry, previous, next } = Astro.props;
+const bundle = bundleOf(entry.edition);
+const { edition } = bundle;
+const places = actualPlacements(bundle);
+const rated = entry.teams.some((row) => row.before !== entry.teams[0]?.before);
+const debuts = entry.teams.filter((row) => row.debut).length;
+const neighbours = [
+  ["Previous", previous],
+  ["Next", next],
+].flatMap(([label, id]) => (id ? [{ label, bundle: bundleOf(id) }] : []));
+---
+
+<BaseLayout
+  title={`Power rankings: ${edition.name}`}
+  description={`Elo ratings of every team going into and coming out of the ${edition.name}.`}
+  breadcrumbs={[
+    { label: "Stats", href: withBase("/stats/") },
+    { label: "Power rankings", href: rankingsPaths.index },
+    { label: edition.name },
+  ]}
+>
+  <h1 class="mb-2 text-3xl font-bold tracking-tight sm:text-4xl">Power rankings: {edition.name}</h1>
+  <p class="mb-4 max-w-3xl text-muted">
+    {`Every team ranked by its rating going into the event, from games before ${formatDate(entry.before)}, with its rating after its last game there. `}
+    <a class="link" href={paths.edition(bundle)}>{`Results of the ${edition.name}`}</a>.
+  </p>
+  <EloNote />
+
+  {!rated && (
+    <p class="mt-6 max-w-3xl">
+      This is the first event in the archive, so there were no earlier games: every team starts at
+      the same rating, and the ranking going in is only the order of the participant list.
+    </p>
+  )}
+  {rated && debuts > 0 && (
+    <p class="mt-6 max-w-3xl text-sm text-muted">
+      {debuts === 1
+        ? "One team had no earlier international games and starts at its region's mean rating,"
+        : `${debuts} teams had no earlier international games and start at their region's mean rating,`}{" "}
+      marked <em>first event</em>.
+    </p>
+  )}
+
+  <div class="table-scroll mt-6" tabindex="0" role="region" aria-label="Power ranking">
+    <table class="data-table" data-sortable>
+      <caption class="sr-only">{`Elo going into and coming out of the ${edition.name}`}</caption>
+      <thead>
+        <tr>
+          <th scope="col" class="num">
+            Rank
+          </th>
+          <th scope="col">Team</th>
+          <th scope="col" class="num">
+            Rating going in
+          </th>
+          <th scope="col" class="num">
+            Rating after
+          </th>
+          <th scope="col" class="num">
+            Change
+          </th>
+          <th scope="col" class="num">
+            Games
+          </th>
+          <th scope="col" class="num">
+            Finish
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {entry.teams.map((row, index) => {
+          const place = places.get(row.team);
+          return (
+            <tr>
+              <td class="num">{index + 1}</td>
+              <th scope="row" class="font-normal">
+                <TeamLink team={row.team} region={row.region} />
+                {row.debut && rated && <span class="ml-1.5 text-xs text-muted">first event</span>}
+              </th>
+              <td class="num">{Math.round(row.before)}</td>
+              <td class="num">{row.after === undefined ? "—" : Math.round(row.after)}</td>
+              <td
+                class="num"
+                data-sort={
+                  row.after === undefined
+                    ? undefined
+                    : String(Math.round(row.after) - Math.round(row.before))
+                }
+              >
+                {row.after === undefined ? "—" : ratingChange(row.before, row.after)}
+              </td>
+              <td class="num">{row.games}</td>
+              <td class="num" data-sort={place ? String(place[0]) : undefined}>
+                {placeText(place)}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  </div>
+
+  <nav aria-label="Other events" class="mt-8 flex flex-wrap gap-2 text-sm">
+    {neighbours.map(({ label, bundle: other }) => (
+      <a class="btn" href={rankingsPaths.edition(other)}>
+        {label}: {other.edition.name}
+      </a>
+    ))}
+    <a class="btn" href={rankingsPaths.index}>
+      All events
+    </a>
+  </nav>
+</BaseLayout>

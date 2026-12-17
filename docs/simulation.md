@@ -132,6 +132,14 @@ games, December 2026), Elo reaches a Brier score of 0.217 and log-loss of 0.623,
 and 0.693 for a coin flip. That is a real but modest edge: teams meet internationally only a few
 times a year, so ratings carry little history into each event.
 
+`ratingsHistory` (`packages/data/src/ratings.ts`) walks the archive once and gives every played
+series its pre-match ratings and Bo-N win chance, and every edition its ratings going in and
+coming out, each from games strictly before it (a series' cutoff is the earliest of its start and
+its games' starts, since some games are dated before their series). It rates organizations, so a
+rebrand keeps its rating, except for organizations that sent two teams to one edition. Its
+results match `ratingsBefore` read through `EloBook.ratingAt` (tested). The stats pages
+`/stats/rankings/` and `/stats/upsets/` are built from it.
+
 ## Simulation Studio (`/simulate/`)
 
 The Studio runs the same engine in the browser, under `apps/web/src/studio/`.

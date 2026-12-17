@@ -1,0 +1,25 @@
+---
+import { DEFAULT_ELO } from "@lol/sim";
+import { REPO_URL } from "../../lib/corrections";
+---
+
+<aside role="note" class="max-w-3xl rounded-lg border border-border bg-surface px-4 py-3 text-sm">
+  <p>
+    <strong>Elo estimates from international games only.</strong> These are model ratings computed
+    from real results, not simulations, and each one uses only games played before the moment it
+    describes. Teams meet internationally just a few times a year, so ratings carry little history
+    into each event and are noisy early in a season. Domestic leagues are not counted.
+  </p>
+  <p class="mt-2 text-muted">
+    How it works: game-level Elo with K = {DEFAULT_ELO.k}. A team new to international play starts
+    at its region's mean rating. After more than {DEFAULT_ELO.breakDays} days without an
+    international game, a team keeps {DEFAULT_ELO.carryover * 100}% of its distance from its
+    region's mean. Ratings follow organizations, so a rebrand keeps its rating. The Simulation
+    Studio uses the same model for its odds, but rates each team name on its own, so its ratings can
+    differ slightly (
+    <a class="link" href={`${REPO_URL}/blob/main/docs/simulation.md#ratings-and-calibration`}>
+      method and backtest
+    </a>
+    ).
+  </p>
+</aside>
