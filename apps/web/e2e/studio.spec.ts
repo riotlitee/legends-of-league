@@ -259,3 +259,114 @@ test("shared group ties merge into one tier and keep their exact places", async 
     /^21st–24th/,
   ]);
 });
+
+const axeViolations = async (page: import("@playwright/test").Page, selector: string) => {
+  const { violations } = await new AxeBuilder({ page })
+    .include(selector)
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  return violations.map((v) => `${v.id}: ${v.nodes.length} × ${v.help}`);
+};
+
+test("another format runs the same field and compares the odds", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto("/simulate/#ed=worlds-2016");
+  await expect(champion(page)).toBeVisible();
+  await expect(page.getByTestId("setup-banner")).toHaveCount(0);
+
+  // Picks belong to the edition's own format, so another format clears them.
+  const knockout = page.getByRole("region", { name: "Knockout Stage" });
+  await knockout.getByRole("group").last().getByRole("button").first().click();
+  await expect(page.getByText("1 pick applied")).toBeVisible();
+
+  await page.getByText("Change the format or draws").click();
+  const format = page.getByRole("combobox", { name: /^Format/ });
+  await format.selectOption({ label: "Worlds 2024 format (from the Swiss Stage)" });
+  await expect(page.getByText(/^Cleared picks/)).toBeVisible();
+  await expect(page.getByText("0 picks applied")).toBeVisible();
+  await expect(page.getByRole("note")).toContainText(
+    "Setup changed: Worlds 2024 format, which this field never played",
+  );
+  await expect(page.getByTestId("run-format")).toContainText("entering at the Swiss Stage");
+  await expect(page.getByText(/All 16 teams enter at the Swiss Stage/)).toBeVisible();
+  await expect(page.getByLabel("Simulate from")).toBeDisabled();
+  await expect(page.getByRole("region", { name: "Swiss Stage", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Group Stage", exact: true })).toHaveCount(0);
+  expect(scenarioInUrl(page)).toMatchObject({ edition: "worlds-2016", format: "worlds-2024" });
+
+  // Formats that can't take the field say why.
+  await page.getByText(/^Formats that can't take these 16 teams/).click();
+  await expect(page.getByText("Worlds 2017–2019: takes 24 teams")).toHaveCount(0);
+  await expect(page.getByText(/^MSI 2024: takes 12 teams/)).toBeVisible();
+  expect(await axeViolations(page, "section[aria-labelledby=setup]")).toEqual([]);
+
+  // Odds: this format's, with the change from the edition's own, and no real places.
+  await expect(page.getByText(/You changed the setup \(Worlds 2024 format\)/)).toBeVisible();
+  await page.getByRole("combobox", { name: /^Simulations/ }).selectOption("1000");
+  await page.getByRole("button", { name: "Run this scenario" }).click();
+  const table = page.getByRole("table", { name: /This scenario, 1,000 simulations/ });
+  await expect(table).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("odds-compared")).toContainText(
+    "with the edition's own format and draws",
+  );
+  await expect(table.getByTestId("odds-change")).toHaveCount(32);
+  await expect(table.getByRole("columnheader", { name: "Real place" })).toHaveCount(0);
+  await expect(page.getByTestId("placement-chart")).not.toContainText("Real place");
+  expect(await axeViolations(page, "section[aria-labelledby=odds]")).toEqual([]);
+
+  // The link keeps the format; going back to the edition's own format removes it.
+  await page.reload();
+  await expect(page.getByTestId("run-format")).toBeVisible();
+  await page
+    .getByRole("combobox", { name: /^Format/ })
+    .selectOption({ label: "This edition's own format" });
+  await expect(page.getByTestId("run-format")).toHaveCount(0);
+  await expect(page.getByTestId("setup-banner")).toHaveCount(0);
+  await expect.poll(() => Object.keys(scenarioInUrl(page))).not.toContain("format");
+});
+
+test("a field can take another format's entry stages by its own seeding", async ({ page }) => {
+  await page.goto("/simulate/#ed=worlds-2020");
+  await page.getByText("Change the format or draws").click();
+  await page
+    .getByRole("combobox", { name: /^Format/ })
+    .selectOption({ label: "Worlds 2023 format" });
+  await page.getByText("Who enters where").click();
+  const entries = page.getByRole("table", { name: /Where each team enters/ });
+  await expect(entries.locator("tbody tr")).toHaveCount(22);
+  // Every team that entered the 2020 group stage directly skips the 2023 play-in.
+  const rows = await entries.locator("tbody tr").allTextContents();
+  for (const row of rows.filter((text) => text.includes("Group Stage"))) {
+    expect(row).toMatch(/Swiss Stage$/);
+  }
+  expect(rows.filter((text) => text.endsWith("Swiss Stage"))).toHaveLength(14);
+  expect(await axeViolations(page, "section[aria-labelledby=setup]")).toEqual([]);
+});
+
+test("draw changes are simulated and compared with the format's own draws", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto("/simulate/#ed=worlds-2024");
+  await expect(champion(page)).toBeVisible();
+  await page.getByText("Change the format or draws").click();
+  await page.getByLabel("Knockout draw").selectOption({ label: "Drawn at random" });
+  await page.getByLabel("Keep teams from the same region apart").check();
+  await expect(page.getByRole("note")).toContainText(
+    "Setup changed: knockout drawn at random; regions kept apart",
+  );
+  await expect.poll(() => scenarioInUrl(page).draw).toEqual({ knockout: "random", regions: true });
+  expect(await axeViolations(page, "section[aria-labelledby=setup]")).toEqual([]);
+
+  await page.getByRole("combobox", { name: /^Simulations/ }).selectOption("1000");
+  await page.getByRole("button", { name: "Run this scenario" }).click();
+  const table = page.getByRole("table", { name: /This scenario, 1,000 simulations/ });
+  await expect(table).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("odds-compared")).toContainText("with the format's own draws");
+  await expect(table.getByTestId("odds-change")).toHaveCount(40);
+  // Same format: the real places still mean something.
+  await expect(table.getByRole("columnheader", { name: "Real place" })).toBeVisible();
+
+  await page.getByLabel("Knockout draw").selectOption({ index: 0 });
+  await page.getByLabel("Keep teams from the same region apart").uncheck();
+  await expect(page.getByTestId("setup-banner")).toHaveCount(0);
+  await expect.poll(() => Object.keys(scenarioInUrl(page))).not.toContain("draw");
+});

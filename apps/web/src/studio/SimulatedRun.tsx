@@ -39,6 +39,13 @@ export function SimulatedRun({
           See what really happened
         </a>
       </div>
+      {payload.format && (
+        <p className="text-sm" data-testid="run-format">
+          In the <strong>{payload.format.label} format</strong>
+          {payload.format.skipped.length > 0 ? `, entering at the ${payload.format.enterAt}` : ""}.
+          This field never played it, so every match below is simulated or picked.
+        </p>
+      )}
       {run.error ? (
         <p role="alert">This scenario can't be simulated: {run.error}</p>
       ) : (

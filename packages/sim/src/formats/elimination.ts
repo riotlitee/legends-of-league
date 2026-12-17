@@ -1,5 +1,6 @@
 import { bracketHalves, bracketKey } from "../bracket";
 import { type Context, at, SimulationError, must } from "../context";
+import { type RegionOf, fewestClashes, regionClashes, regionsOf } from "../regions";
 import type { Rng } from "../rng";
 import type { Format } from "../ruleset";
 import type { Entrant, PlayedMatch, StageOutcome, TeamId } from "../types";
@@ -28,19 +29,32 @@ function toPairs(slots: readonly TeamId[]): [TeamId, TeamId][] {
  *
  * `swissKnockout` approximates the post-Swiss draw used at Worlds since 2023: undefeated teams
  * are kept apart and face teams with the worst qualifying record; everything else is random.
- * Region protection and other draw constraints are not modelled.
+ * With `separateRegions`, a drawn first round (any method but `standard`) also keeps teams from
+ * the same region apart where it can; other draw constraints are not modelled.
  */
 export function seedBracket(
   method: SingleEliminationFormat["seeding"],
   entrants: readonly Entrant[],
   rng: Rng,
+  separateRegions = false,
 ): [TeamId, TeamId][] {
   const teams = entrants.map((e) => e.team);
-  if (method === "random") return toPairs(rng.shuffle(teams));
-  if (method === "groupDraw") return groupDraw(entrants, rng);
+  const regionOf = separateRegions ? regionsOf(entrants) : undefined;
+  if (method === "random") {
+    const draw = () => toPairs(rng.shuffle(teams));
+    return regionOf ? fewestClashes(draw, regionOf) : draw();
+  }
+  if (method === "groupDraw") return groupDraw(entrants, rng, regionOf);
   if (method === "standard") {
     return toPairs(standardBracket(teams.length).map((seed) => at(teams, seed - 1)));
   }
+  const draw = () => swissKnockout(entrants, rng);
+  return regionOf ? fewestClashes(draw, regionOf) : draw();
+}
+
+/** Undefeated teams against the worst qualifying records, in opposite halves; the rest random. */
+function swissKnockout(entrants: readonly Entrant[], rng: Rng): [TeamId, TeamId][] {
+  const teams = entrants.map((e) => e.team);
   const losses = (e: Entrant): number => must(e.record, `${e.team} has no Swiss record`).losses;
   const fewest = Math.min(...entrants.map(losses));
   const most = Math.max(...entrants.map(losses));
@@ -68,13 +82,23 @@ export function seedBracket(
 /**
  * Group winners (first half of the entrants) against runners-up (second half) from other
  * groups, with each group's two teams in opposite halves of the bracket, as at Worlds before
- * the Swiss era. Retries random draws until the constraints hold.
+ * the Swiss era. Retries random draws until the constraints hold. With `regionOf`, it keeps
+ * drawing for a first round without a same-region pair, and takes the first draw that keeps
+ * the groups apart if none has one.
  */
-function groupDraw(entrants: readonly Entrant[], rng: Rng): [TeamId, TeamId][] {
+function groupDraw(
+  entrants: readonly Entrant[],
+  rng: Rng,
+  regionOf?: RegionOf,
+): [TeamId, TeamId][] {
   const half = entrants.length / 2;
   const winners = entrants.slice(0, half);
   const runnersUp = entrants.slice(half);
+  const teamsOf = (drawn: [Entrant, Entrant][]): [TeamId, TeamId][] =>
+    drawn.map(([w, r]) => [w.team, r.team]);
   let pairs: [Entrant, Entrant][] = [];
+  let chosen: [Entrant, Entrant][] | undefined;
+  let firstValid: [Entrant, Entrant][] | undefined;
   for (let attempt = 0; attempt < 200; attempt++) {
     const drawn = rng.shuffle(runnersUp);
     pairs = rng.shuffle(winners).map((w, i): [Entrant, Entrant] => [w, at(drawn, i)]);
@@ -85,9 +109,14 @@ function groupDraw(entrants: readonly Entrant[], rng: Rng): [TeamId, TeamId][] {
       const mate = runnersUp.find((r) => r.group !== undefined && r.group === w.group);
       return mate !== undefined && halfOf(mate.team) === halfOf(w.team);
     });
-    if (!sameGroup && !sameHalf) break;
+    if (sameGroup || sameHalf) continue;
+    if (!regionOf || regionClashes(teamsOf(pairs), regionOf) === 0) {
+      chosen = pairs;
+      break;
+    }
+    firstValid ??= pairs;
   }
-  return pairs.map(([w, r]) => [w.team, r.team]);
+  return teamsOf(chosen ?? firstValid ?? pairs);
 }
 
 /**
@@ -99,9 +128,10 @@ function seedRest(
   entrants: readonly Entrant[],
   rest: readonly TeamId[],
   rng: Rng,
+  separateRegions = false,
 ): [TeamId, TeamId][] {
   if (method === "standard" && rest.length < entrants.length) {
-    const pairs = seedBracket(method, entrants, rng).filter((pair) =>
+    const pairs = seedBracket(method, entrants, rng, separateRegions).filter((pair) =>
       pair.every((team) => rest.includes(team)),
     );
     if (pairs.length * 2 === rest.length) return pairs;
@@ -110,6 +140,7 @@ function seedRest(
     method,
     entrants.filter((e) => rest.includes(e.team)),
     rng,
+    separateRegions,
   );
 }
 
@@ -179,7 +210,7 @@ export function runSingleElimination(
     );
   let pairs = ctx.bracket(
     { stage, purpose: "round-1", teams: entrants.map((e) => e.team) },
-    (rest) => seedRest(format.seeding, entrants, rest, ctx.rng),
+    (rest) => seedRest(format.seeding, entrants, rest, ctx.rng, format.separateRegions),
     (order) => seedingAllows(format.seeding, entrants, order),
   );
   if (ctx.strict && format.seeding === "standard") {
@@ -231,7 +262,7 @@ export function runDoubleElimination(
     );
   const firstRound = ctx.bracket(
     { stage, purpose: "upper-round-1", teams: entrants.map((e) => e.team) },
-    (rest) => seedRest(format.seeding, entrants, rest, ctx.rng),
+    (rest) => seedRest(format.seeding, entrants, rest, ctx.rng, format.separateRegions),
     (order) => seedingAllows(format.seeding, entrants, order),
   );
   const matches: PlayedMatch[] = [];

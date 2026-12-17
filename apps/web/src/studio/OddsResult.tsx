@@ -1,6 +1,6 @@
 import type { MonteCarloResult } from "@lol/sim";
 import { useMemo, useState } from "react";
-import { OddsTable } from "./OddsTable";
+import { type Baseline, OddsTable } from "./OddsTable";
 import type { EditionPayload } from "./payload";
 import { PlacementChart } from "./PlacementChart";
 import {
@@ -29,11 +29,14 @@ export function OddsResult({
   payload,
   ratings,
   caption,
+  baseline,
 }: {
   result: MonteCarloResult;
   payload: EditionPayload;
   ratings: Record<string, number>;
   caption: string;
+  /** The same scenario with the edition's own format and draws, to compare with. */
+  baseline?: { result: MonteCarloResult; label: string };
 }) {
   // Derived once per result, not on every progress update of a batch that is running.
   const { ranked, buckets, tiers, scale } = useMemo(() => {
@@ -41,6 +44,16 @@ export function OddsResult({
     const tiers = placeTiers(buckets);
     return { ranked: rankTeams(result), buckets, tiers, scale: largestShare(result, tiers) };
   }, [result]);
+  const compared = useMemo((): Baseline | undefined => {
+    if (!baseline) return undefined;
+    const shares = new Map(
+      rankTeams(baseline.result).map((r) => [
+        r.team,
+        { champion: r.outlook.champion, top4: r.top4 },
+      ]),
+    );
+    return { shares, label: baseline.label };
+  }, [baseline]);
   // Tier headers over the exact ranges, where any tier merges several.
   const grouped = tiers.length < buckets.length;
   const [chosen, setChosen] = useState<string | null>(null);
@@ -59,6 +72,8 @@ export function OddsResult({
           ratings={ratings}
           caption={caption}
           selected={selected}
+          baseline={compared}
+          realPlaces={!payload.format}
           onSelect={(team) => {
             setChosen(team);
             revealChart();

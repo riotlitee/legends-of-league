@@ -1,4 +1,5 @@
 import { type Context, SimulationError, must } from "../context";
+import { type RegionOf, pairAcrossRegions, regionsOf } from "../regions";
 import type { Rng } from "../rng";
 import { pairKey } from "../schedule";
 import type { Format } from "../ruleset";
@@ -8,14 +9,18 @@ type SwissFormat = Extract<Format, { type: "swiss" }>;
 
 /**
  * Pairs teams with no rematches where possible (backtracking over a shuffled order). If no
- * rematch-free pairing exists, falls back to a random pairing rather than failing.
+ * rematch-free pairing exists, falls back to a random pairing rather than failing. With
+ * `regionOf`, teams from the same region are kept apart too, where the teams allow it.
  */
 export function drawSwissPairs(
   rng: Rng,
   teams: readonly TeamId[],
   played: ReadonlySet<string>,
+  regionOf?: RegionOf,
 ): [TeamId, TeamId][] {
   const order = rng.shuffle(teams);
+  const apart = regionOf && pairAcrossRegions(order, regionOf, played);
+  if (apart) return apart;
   const search = (remaining: TeamId[]): [TeamId, TeamId][] | undefined => {
     const [first, ...rest] = remaining;
     if (first === undefined) return [];
@@ -61,6 +66,8 @@ export function runSwiss(
   const records = new Map<TeamId, WinLoss>(entrants.map((e) => [e.team, { wins: 0, losses: 0 }]));
   const played = new Set<string>();
   const matches: PlayedMatch[] = [];
+  // Region protection applies to the opening round's draw only.
+  const regionOf = format.separateRegions ? regionsOf(entrants) : undefined;
   const isActive = (team: TeamId): boolean => {
     const record = must(records.get(team), team);
     return record.wins < format.wins && record.losses < format.losses;
@@ -80,7 +87,12 @@ export function runSwiss(
       }
       const avoid = format.rematches !== "allow";
       const pairs = ctx.pair({ stage, purpose: `round-${round}:${key}`, teams }, (rest) =>
-        drawSwissPairs(ctx.rng, rest, avoid ? played : new Set()),
+        drawSwissPairs(
+          ctx.rng,
+          rest,
+          avoid ? played : new Set(),
+          round === 1 ? regionOf : undefined,
+        ),
       );
       const rematch = pairs.find(([a, b]) => played.has(pairKey(a, b)));
       if (rematch && avoid && rematchFreePairingExists(teams, played)) {

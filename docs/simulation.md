@@ -123,6 +123,15 @@ protection, and the exact post-Swiss knockout draw. Forward simulations draw the
 except that undefeated Swiss teams are kept apart and face 3-2 teams. Each ruleset's `notes`
 say what is approximate.
 
+Region protection exists as an opt-in, `separateRegions: true` on `swiss` (round 1 only),
+`groups` (a group draw the resolver doesn't fix) and drawn brackets (any seeding but
+`standard`). No ruleset sets it, so replays and default simulations are unchanged; the Studio
+turns it on as a draw experiment. Swiss round 1 pairs every team across regions whenever no
+region has more than half the teams; groups spread each region as evenly as the group sizes
+allow; brackets redraw up to 100 times for a first round with no same-region pair, keeping
+their own rule (group mates apart, undefeated teams apart) first. It is a rule of thumb, not any
+event's exact rules, and pools are still not modelled (`regions.ts`).
+
 ## Ratings and calibration
 
 `ratingsBefore(games, date)` builds Elo only from games before an event, so pre-event odds
@@ -168,5 +177,28 @@ The Studio runs the same engine in the browser, under `apps/web/src/studio/`.
   Shared places stay one range (3rd–4th). Where shared ties make ranges overlap (2013–2022
   groups: 9th, 9th–11th, 10th–15th, …), they merge into one tier (9th–16th) that lists the exact
   ranges (`placements.ts`).
+- **Format and draws** (`alternatives.ts`, `SetupSection.tsx`): two what-ifs, stored as
+  optional scenario fields (`format`, `draw`), so older links and saves load unchanged.
+  - _Another format_ runs the edition's field, with its pre-event ratings, through the format of
+    another edition (`format` names that edition). `/simulate/formats.json` lists every
+    distinct format (stages, placements and entry counts per stage; about 30 KB, 2 KB gzipped)
+    and is fetched only when the options are opened or a scenario names a format.
+    `fitField` (`packages/sim/src/transplant.ts`) never adds or drops a team: a field the size
+    of the format's whole field takes its entry slots in the edition's own seeding (`seedOrder`:
+    teams that entered at a later stage first, then pre-event Elo; the archive has no region
+    seeds), with the best seeds in the latest entry stage. A smaller field enters at the first
+    later stage that plays exactly as many teams, if every later stage takes its teams from
+    there on, that stage doesn't seed from earlier results (Swiss or group knockouts) and the
+    skipped stages only held the lower places (Worlds 2014–2016's 16 teams start at the 2023+
+    Swiss stage or the 2017–2022 group stage). Formats that can't take the field are listed with
+    the reason; Worlds 2024's 20 teams, for one, fit no other format. Another format has no
+    real results, so it simulates from the start; picks and kept stages are cleared, rating
+    overrides stay. Real places are hidden from its odds.
+  - _Draws_: brackets not drawn at random can be (a random knockout instead of Swiss-record,
+    group-draw or standings seeding), and region protection can be switched on. Draws for
+    stages kept real stay real.
+  - Either change is run twice, as changed and as the edition was set up (same seed, ratings
+    and, for draws, picks), and the odds table shows each team's change in percentage points
+    under Champion and Top 4. The banner names what changed.
 - **Labelling:** a persistent banner marks the page as simulated, and every match shows
   whether it is _Real_, _Picked_ or _Sim_.

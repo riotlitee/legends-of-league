@@ -20,9 +20,15 @@ const editions = editionsNewestFirst.map((bundle) => ({
   <p class="mb-6 max-w-3xl text-muted">
     Rerun any edition with its real format: from the start, or from any stage with the earlier
     stages' real results kept. Pick winners, adjust Elo ratings and run thousands of simulations to
-    see how likely each outcome was.
+    see how likely each outcome was, or run the field through another year's format or other draws
+    and compare.
   </p>
-  <Studio client:only="react" editions={editions} dataBase={withBase("/simulate/data/")} />
+  <Studio
+    client:only="react"
+    editions={editions}
+    dataBase={withBase("/simulate/data/")}
+    formatsUrl={withBase("/simulate/formats.json")}
+  />
   <noscript>
     <p class="text-muted">The Simulation Studio runs in your browser and needs JavaScript.</p>
   </noscript>

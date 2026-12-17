@@ -22,6 +22,7 @@ export {
 export { createRng, type Rng } from "./rng";
 export { bySchedule, pairKey } from "./schedule";
 export { type Format, type Ruleset, RulesetSchema, parseRuleset } from "./ruleset";
+export { type FieldFit, type FormatShape, fitField, seedOrder, stageSizes } from "./transplant";
 export { playSeries, seriesWinProbability, winsNeeded } from "./series";
 export { type MatchSummary, type StageSummary, summarizeStages } from "./summary";
 export {
