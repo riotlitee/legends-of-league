@@ -1,24 +1,49 @@
 ---
 import { playerCareer, playerHandle } from "@lol/data";
+import ListFilters from "../../components/ListFilters.astro";
 import TeamLink from "../../components/TeamLink.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { archive, paths } from "../../lib/archive";
+import { archive, paths, teamName } from "../../lib/archive";
+import { type Option, appearanceAt, appearanceTokens, filterOptions } from "../../lib/filters";
 
 const players = [...archive.entities.players.values()]
   .map((player) => ({ player, career: playerCareer(archive, player.id) }))
   .flatMap(({ player, career }) => {
+    const played = career.editions.filter((e) => e.games > 0);
     const latest = career.editions.at(-1);
-    const games = career.editions.reduce((sum, e) => sum + e.games, 0);
-    return latest && games > 0 ? [{ player, handle: playerHandle(player), games, latest }] : [];
+    const games = played.reduce((sum, e) => sum + e.games, 0);
+    if (!latest || games === 0) return [];
+    const search = [
+      ...player.handles.map((h) => h.handle),
+      player.realName,
+      player.nativeName,
+      ...new Set(career.editions.map((e) => teamName(e.team))),
+    ].filter(Boolean);
+    return [
+      {
+        player,
+        handle: playerHandle(player),
+        games,
+        latest,
+        search: search.join(" "),
+        appearances: played.map((e) => appearanceAt(e.bundle, e.team, e.role)),
+      },
+    ];
   })
   .sort((a, b) => a.handle.localeCompare(b.handle, "en", { sensitivity: "base" }));
+const options = filterOptions(players.map((p) => p.appearances));
+const roles: Option[] = ["top", "jungle", "mid", "bot", "support"].map((role) => [
+  role,
+  role.charAt(0).toUpperCase() + role.slice(1),
+]);
 ---
 
 <BaseLayout title="Players" searchable>
   <h1 class="mb-2 text-3xl font-bold tracking-tight sm:text-4xl">Players</h1>
   <p class="mb-6 text-muted">Players with at least one international game in the archive.</p>
+  <ListFilters table="players-table" noun="players" options={options} roles={roles} />
   <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table">
-    <table class="data-table" data-sortable>
+    <table id="players-table" class="data-table" data-sortable>
       <caption class="sr-only">Players</caption>
       <thead>
         <tr>
@@ -31,8 +56,8 @@ const players = [...archive.entities.players.values()]
         </tr>
       </thead>
       <tbody>
-        {players.map(({ player, handle, games, latest }) => (
-          <tr>
+        {players.map(({ player, handle, games, latest, search, appearances }) => (
+          <tr data-search={search} data-appearances={appearanceTokens(appearances)}>
             <th scope="row" class="font-normal">
               <a class="hover:text-accent hover:underline" href={paths.player(player.id)}>
                 {handle}

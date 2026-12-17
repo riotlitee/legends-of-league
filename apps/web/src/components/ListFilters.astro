@@ -1,0 +1,99 @@
+---
+import type { FilterOptions, Option } from "../lib/filters";
+
+interface Props {
+  /** The `id` of the table whose rows it filters. */
+  table: string;
+  /** Plural noun for the rows, e.g. "players". */
+  noun: string;
+  options: FilterOptions;
+  roles?: Option[];
+}
+
+const { table, noun, options, roles } = Astro.props;
+---
+
+{/* Hidden until the script runs: without JavaScript the full table is the page. */}
+<form
+  class="card mb-4 space-y-3 p-4"
+  role="search"
+  aria-label={`Filter ${noun}`}
+  data-list-filter={table}
+  data-noun={noun}
+  data-pagefind-ignore
+  hidden
+>
+  <div class:list={["grid grid-cols-2 gap-3", roles ? "lg:grid-cols-7" : "lg:grid-cols-6"]}>
+    <div class="col-span-2 flex flex-col gap-1 text-sm">
+      <label for={`${table}-q`}>Search</label>
+      <input
+        class="input"
+        type="search"
+        id={`${table}-q`}
+        name="q"
+        autocomplete="off"
+        spellcheck="false"
+      />
+    </div>
+    {roles && (
+      <div class="flex min-w-0 flex-col gap-1 text-sm">
+        <label for={`${table}-role`}>Role</label>
+        <select class="input w-full min-w-0" id={`${table}-role`} name="role">
+          <option value="">Any role</option>
+          {roles.map(([value, label]) => (
+            <option value={value}>{label}</option>
+          ))}
+        </select>
+      </div>
+    )}
+    <div class="flex min-w-0 flex-col gap-1 text-sm">
+      <label for={`${table}-region`}>Region at the time</label>
+      <select class="input w-full min-w-0" id={`${table}-region`} name="region">
+        <option value="">Any region</option>
+        {options.regions.map(([value, label]) => (
+          <option value={value}>{label}</option>
+        ))}
+      </select>
+    </div>
+    <div class="flex min-w-0 flex-col gap-1 text-sm">
+      <label for={`${table}-tournament`}>Tournament</label>
+      <select class="input w-full min-w-0" id={`${table}-tournament`} name="tournament">
+        <option value="">Any tournament</option>
+        {options.tournaments.map(([value, label]) => (
+          <option value={value}>{label}</option>
+        ))}
+      </select>
+    </div>
+    <div class="col-span-2 flex gap-2 text-sm">
+      <div class="flex min-w-0 flex-1 flex-col gap-1">
+        <label for={`${table}-from`}>From year</label>
+        <select class="input w-full min-w-0" id={`${table}-from`} name="from">
+          <option value="">Any year</option>
+          {options.years.map((year) => (
+            <option value={year}>{year}</option>
+          ))}
+        </select>
+      </div>
+      <div class="flex min-w-0 flex-1 flex-col gap-1">
+        <label for={`${table}-to`}>To year</label>
+        <select class="input w-full min-w-0" id={`${table}-to`} name="to">
+          <option value="">Any year</option>
+          {options.years.map((year) => (
+            <option value={year}>{year}</option>
+          ))}
+        </select>
+      </div>
+    </div>
+  </div>
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <p class="text-sm text-muted" data-filter-count aria-live="polite"></p>
+    <button class="btn" type="reset">
+      Clear filters
+    </button>
+  </div>
+</form>
+
+<script>
+  import { enhanceListFilters } from "../scripts/filterable";
+  enhanceListFilters();
+</script>
