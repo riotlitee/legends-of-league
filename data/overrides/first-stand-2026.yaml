@@ -1,0 +1,75 @@
+# Group letters Leaguepedia's TournamentGroups table lacks for the 2026 First Stand group stage.
+# The groups follow from who played whom; the letters are what both sources show.
+corrections:
+  - id: first-stand-2026-group-bilibili-gaming
+    author: zhenga8533
+    date: "2026-12-17"
+    reason: Leaguepedia has no group draw for this stage; its event page and Wikipedia both put this team in Group A.
+    sources:
+      - https://lol.fandom.com/index.php?title=2026_First_Stand&oldid=4549739
+      - https://en.wikipedia.org/wiki/2026_First_Stand_Tournament
+    add:
+      group: {stage: groups, group: A, team: "team:bilibili-gaming"}
+  - id: first-stand-2026-group-g2-esports
+    author: zhenga8533
+    date: "2026-12-17"
+    reason: Leaguepedia has no group draw for this stage; its event page and Wikipedia both put this team in Group A.
+    sources:
+      - https://lol.fandom.com/index.php?title=2026_First_Stand&oldid=4549739
+      - https://en.wikipedia.org/wiki/2026_First_Stand_Tournament
+    add:
+      group: {stage: groups, group: A, team: "team:g2-esports"}
+  - id: first-stand-2026-group-team-secret-whales
+    author: zhenga8533
+    date: "2026-12-17"
+    reason: Leaguepedia has no group draw for this stage; its event page and Wikipedia both put this team in Group A.
+    sources:
+      - https://lol.fandom.com/index.php?title=2026_First_Stand&oldid=4549739
+      - https://en.wikipedia.org/wiki/2026_First_Stand_Tournament
+    add:
+      group: {stage: groups, group: A, team: "team:team-secret-whales"}
+  - id: first-stand-2026-group-bnk-fearx
+    author: zhenga8533
+    date: "2026-12-17"
+    reason: Leaguepedia has no group draw for this stage; its event page and Wikipedia both put this team in Group A.
+    sources:
+      - https://lol.fandom.com/index.php?title=2026_First_Stand&oldid=4549739
+      - https://en.wikipedia.org/wiki/2026_First_Stand_Tournament
+    add:
+      group: {stage: groups, group: A, team: "team:bnk-fearx"}
+  - id: first-stand-2026-group-gen-g
+    author: zhenga8533
+    date: "2026-12-17"
+    reason: Leaguepedia has no group draw for this stage; its event page and Wikipedia both put this team in Group B.
+    sources:
+      - https://lol.fandom.com/index.php?title=2026_First_Stand&oldid=4549739
+      - https://en.wikipedia.org/wiki/2026_First_Stand_Tournament
+    add:
+      group: {stage: groups, group: B, team: "team:gen-g"}
+  - id: first-stand-2026-group-lyon
+    author: zhenga8533
+    date: "2026-12-17"
+    reason: Leaguepedia has no group draw for this stage; its event page and Wikipedia both put this team in Group B.
+    sources:
+      - https://lol.fandom.com/index.php?title=2026_First_Stand&oldid=4549739
+      - https://en.wikipedia.org/wiki/2026_First_Stand_Tournament
+    add:
+      group: {stage: groups, group: B, team: "team:lyon"}
+  - id: first-stand-2026-group-loud
+    author: zhenga8533
+    date: "2026-12-17"
+    reason: Leaguepedia has no group draw for this stage; its event page and Wikipedia both put this team in Group B.
+    sources:
+      - https://lol.fandom.com/index.php?title=2026_First_Stand&oldid=4549739
+      - https://en.wikipedia.org/wiki/2026_First_Stand_Tournament
+    add:
+      group: {stage: groups, group: B, team: "team:loud"}
+  - id: first-stand-2026-group-jd-gaming
+    author: zhenga8533
+    date: "2026-12-17"
+    reason: Leaguepedia has no group draw for this stage; its event page and Wikipedia both put this team in Group B.
+    sources:
+      - https://lol.fandom.com/index.php?title=2026_First_Stand&oldid=4549739
+      - https://en.wikipedia.org/wiki/2026_First_Stand_Tournament
+    add:
+      group: {stage: groups, group: B, team: "team:jd-gaming"}
