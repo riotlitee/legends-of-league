@@ -170,3 +170,19 @@ The Studio runs the same engine in the browser, under `apps/web/src/studio/`.
   ranges (`placements.ts`).
 - **Labelling:** a persistent banner marks the page as simulated, and every match shows
   whether it is _Real_, _Picked_ or _Sim_.
+
+## Cross-era comparisons
+
+`eraDominance` (`packages/data/src/eras.ts`) measures each team at each edition (a _run_) only
+against that edition's field, because raw Elo from different years isn't comparable: the rating
+pool and its spread change (early fields sit close together). From `ratingsHistory`, it gives the
+run's series and game records (forfeits count as series, not games), its rating going in against
+the field's mean and best other team, in points and in standard deviations of the field, and a
+**performance rating**: the rating at which its expected wins against the opponents it played, at
+their pre-series ratings, equal the games it won, with two imaginary even games against the
+field's mean so perfect or short runs stay finite. The headline is that performance minus the
+field's mean, shown as the chance of beating the field's average team in one game. The first
+edition has no earlier games, so its field-relative measures are left empty. `/stats/eras/` ranks
+runs of at least 8 games by it and compares any two. Its head-to-head puts two runs on one scale by
+assuming the two fields' average teams were equally strong, which nothing in the data can check,
+so the page labels it as speculative; nothing from it goes into `data/`.

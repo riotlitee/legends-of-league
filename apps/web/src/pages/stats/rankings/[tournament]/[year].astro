@@ -3,7 +3,8 @@ import { type EditionRatings, actualPlacements, idSlug, placeText } from "@lol/d
 import EloNote from "../../../../components/stats/EloNote.astro";
 import TeamLink from "../../../../components/TeamLink.astro";
 import BaseLayout from "../../../../layouts/BaseLayout.astro";
-import { formatDate, paths } from "../../../../lib/archive";
+import { formatDate, paths, teamName } from "../../../../lib/archive";
+import { runId } from "../../../../lib/eras";
 import { bundleOf, history, rankingsPaths } from "../../../../lib/history";
 import { withBase } from "../../../../lib/paths";
 import { ratingChange } from "../../../../lib/ratings";
@@ -32,6 +33,7 @@ const { entry, previous, next } = Astro.props;
 const bundle = bundleOf(entry.edition);
 const { edition } = bundle;
 const places = actualPlacements(bundle);
+const champion = [...places].find(([, place]) => place[0] === 1)?.[0];
 const rated = entry.teams.some((row) => row.before !== entry.teams[0]?.before);
 const debuts = entry.teams.filter((row) => row.debut).length;
 const neighbours = [
@@ -129,6 +131,29 @@ const neighbours = [
       </tbody>
     </table>
   </div>
+
+  {rated && (
+    <p class="mt-6 max-w-3xl text-sm text-muted">
+      {champion ? (
+        <>
+          How dominant was {teamName(champion)} here, next to champions of other years?{" "}
+          <a
+            class="link"
+            href={rankingsPaths.compare(runId({ edition: edition.id, team: champion }))}
+          >
+            Compare its run across eras
+          </a>
+          , or see the{" "}
+        </>
+      ) : (
+        "See the "
+      )}
+      <a class="link" href={rankingsPaths.eras}>
+        most dominant runs
+      </a>
+      .
+    </p>
+  )}
 
   <nav aria-label="Other events" class="mt-8 flex flex-wrap gap-2 text-sm">
     {neighbours.map(({ label, bundle: other }) => (
