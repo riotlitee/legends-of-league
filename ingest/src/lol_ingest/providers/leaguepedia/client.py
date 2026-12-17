@@ -20,7 +20,7 @@ from typing import Any
 from lol_ingest.jsonio import write_text_atomic
 
 API_URL = "https://lol.fandom.com/api.php"
-USER_AGENT = "legends-of-league-ingest/0.1 (+https://github.com/zhenga8533/legends-of-league)"
+USER_AGENT = "legends-of-league-ingest/0.1 (+https://github.com/riotlitee/legends-of-league)"
 PAGE_SIZE = 500  # Cargo's maximum rows per request
 MAX_ROWS = 100_000  # far more than any one edition needs; stops a server that never ends a query
 MAX_BACKOFF = 60.0  # seconds, for our own exponential backoff
