@@ -35,6 +35,20 @@ export interface EditionPayload {
   preEvent: MonteCarloResult;
   /** Live editions: precomputed odds from the results so far. */
   forecast?: MonteCarloResult;
+  /**
+   * Set only in the Studio, on a copy of the payload that runs the field through another
+   * edition's format (`alternatives.ts`). Such a copy has no real results.
+   */
+  format?: {
+    /** The scenario's `format`: an edition that played the format. */
+    edition: string;
+    /** "Worlds 2024". */
+    label: string;
+    /** Name of the stage the field enters at. */
+    enterAt: string;
+    /** Names of the format's stages the field skips. */
+    skipped: string[];
+  };
 }
 
 export interface EditionOption {

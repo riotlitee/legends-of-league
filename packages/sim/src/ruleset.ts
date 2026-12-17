@@ -21,6 +21,8 @@ const SwissSchema = z.object({
    * may be drawn freely (for editions whose real draws had avoidable rematches).
    */
   rematches: z.enum(["avoid", "allow"]).default("avoid"),
+  /** Round 1 pairs teams from different regions wherever the field allows it. */
+  separateRegions: z.boolean().optional(),
 });
 
 const GslSchema = z.object({ type: z.literal("gsl"), bestOf: odd });
@@ -49,18 +51,24 @@ const SingleEliminationSchema = z.object({
   bestOf: z.array(odd).min(1),
   /** `groupDraw`: group winners face runners-up from other groups, group mates on opposite halves. */
   seeding: z.enum(["standard", "random", "swissKnockout", "groupDraw"]),
+  /** A drawn first round (not `standard`) pairs teams from different regions where possible. */
+  separateRegions: z.boolean().optional(),
 });
 
 const DoubleEliminationSchema = z.object({
   type: z.literal("doubleElimination"),
   bestOf: odd,
   seeding: z.enum(["standard", "random"]),
+  /** A drawn first round (not `standard`) pairs teams from different regions where possible. */
+  separateRegions: z.boolean().optional(),
 });
 
 const GroupsSchema = z.object({
   type: z.literal("groups"),
   count: z.int().min(2),
   format: z.discriminatedUnion("type", [GslSchema, RoundRobinSchema]),
+  /** A drawn stage puts teams from the same region in different groups where possible. */
+  separateRegions: z.boolean().optional(),
 });
 
 const SeriesSchema = z.object({

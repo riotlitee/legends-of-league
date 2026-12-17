@@ -29,7 +29,8 @@ export function PlacementChart({
   if (!entry) return null;
   const name = (team: string) => payload.teams[team]?.name ?? team;
   const shares = tierShares(entry.outlook, tiers);
-  const actual = payload.actualPlacements[entry.team];
+  // A real place only means something in the edition's own format.
+  const actual = payload.format ? undefined : payload.actualPlacements[entry.team];
   const readout = shares.find((s) => s.tier.label === active);
 
   return (

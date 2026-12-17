@@ -1,4 +1,5 @@
 import { type Context, SimulationError, at, must } from "../context";
+import { dealAcrossRegions, regionsOf } from "../regions";
 import type { Rng } from "../rng";
 import type { Format } from "../ruleset";
 import type { Entrant, PlayedMatch, StageOutcome, TeamId } from "../types";
@@ -19,15 +20,18 @@ export function runGroups(
 ): StageOutcome {
   const teams = entrants.map((e) => e.team);
   const groups = ctx.groups({ stage, count: format.count, teams }, (together) => {
+    const sizes = Array.from(
+      { length: format.count },
+      (_, i) => Math.floor(teams.length / format.count) + (i < teams.length % format.count ? 1 : 0),
+    );
+    if (together.length === 0 && format.separateRegions) {
+      return dealAcrossRegions(teams, sizes, regionsOf(entrants), ctx.rng);
+    }
     if (together.length === 0) {
       const dealt: TeamId[][] = Array.from({ length: format.count }, () => []);
       ctx.rng.shuffle(teams).forEach((team, i) => at(dealt, i % format.count).push(team));
       return dealt;
     }
-    const sizes = Array.from(
-      { length: format.count },
-      (_, i) => Math.floor(teams.length / format.count) + (i < teams.length % format.count ? 1 : 0),
-    );
     const drawn = drawAround(teams, sizes, together, ctx.rng);
     if (!drawn) {
       throw new SimulationError(

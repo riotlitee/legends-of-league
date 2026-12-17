@@ -10,6 +10,28 @@ import {
 
 const SPARK = { width: 72, gap: 2, height: 20 };
 
+/** The same team's shares under the edition's own setup, when the scenario changed it. */
+export interface Baseline {
+  shares: Map<string, { champion: number; top4: number }>;
+  /** What the shares are from, e.g. "the edition's own format". */
+  label: string;
+}
+
+/** A share's change from the baseline, in percentage points, under the share itself. */
+function Change({ now, before, label }: { now: number; before: number; label: string }) {
+  const points = Math.round((now - before) * 1000) / 10;
+  const text = points === 0 ? "±0.0" : `${points > 0 ? "+" : "−"}${Math.abs(points).toFixed(1)}`;
+  return (
+    <span className="block text-xs font-normal text-muted" data-testid="odds-change">
+      {text}
+      <span className="sr-only">
+        {" "}
+        points from {percent(before)} with {label}
+      </span>
+    </span>
+  );
+}
+
 /**
  * A team's placement distribution in miniature: one column per place tier, best place on the
  * left, every team on the same scale. Decorative: the placement chart and the table of every
@@ -62,6 +84,8 @@ export function OddsTable({
   caption,
   selected,
   onSelect,
+  baseline,
+  realPlaces = true,
 }: {
   ranked: RankedTeam[];
   tiers: PlaceTier[];
@@ -72,6 +96,10 @@ export function OddsTable({
   caption: string;
   selected: string;
   onSelect: (team: string) => void;
+  /** Shows each team's change from the edition's own setup. */
+  baseline?: Baseline;
+  /** Real places only mean something in the edition's own format. */
+  realPlaces?: boolean;
 }) {
   return (
     <div className="table-scroll" tabIndex={0} role="region" aria-label={caption}>
@@ -93,9 +121,11 @@ export function OddsTable({
               Top 4
             </th>
             <th scope="col">Places</th>
-            <th scope="col" className="num">
-              Real place
-            </th>
+            {realPlaces && (
+              <th scope="col" className="num">
+                Real place
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -103,6 +133,7 @@ export function OddsTable({
             const actual = payload.actualPlacements[team];
             const name = payload.teams[team]?.name ?? team;
             const isSelected = team === selected;
+            const before = baseline?.shares.get(team) ?? { champion: 0, top4: 0 };
             return (
               <tr key={team}>
                 <th scope="row" className="font-normal">
@@ -112,9 +143,21 @@ export function OddsTable({
                   </span>
                 </th>
                 <td className="num">{ratings[team]}</td>
-                <td className="num font-semibold">{percent(outlook.champion)}</td>
+                <td className="num font-semibold">
+                  {percent(outlook.champion)}
+                  {baseline && (
+                    <Change
+                      now={outlook.champion}
+                      before={before.champion}
+                      label={baseline.label}
+                    />
+                  )}
+                </td>
                 <td className="num">{percent(final)}</td>
-                <td className="num">{percent(top4)}</td>
+                <td className="num">
+                  {percent(top4)}
+                  {baseline && <Change now={top4} before={before.top4} label={baseline.label} />}
+                </td>
                 <td className="py-1">
                   <button
                     type="button"
@@ -129,7 +172,7 @@ export function OddsTable({
                     <PlaceSpark shares={tierShares(outlook, tiers)} scale={scale} />
                   </button>
                 </td>
-                <td className="num">{actual ? rangeLabel(actual) : "—"}</td>
+                {realPlaces && <td className="num">{actual ? rangeLabel(actual) : "—"}</td>}
               </tr>
             );
           })}

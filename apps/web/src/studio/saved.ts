@@ -3,6 +3,7 @@
  * (private windows, blocked site data), so every read and write is guarded and the Studio works
  * without it. Links and exported files are the way to keep or share a scenario for good.
  */
+import { drawSummary } from "./alternatives";
 import { NOW, type Scenario, ScenarioSchema, encodeScenario } from "./scenario";
 
 const KEY = "lol-studio-saved";
@@ -47,13 +48,15 @@ export function writeSaved(saved: SavedScenario[]): boolean {
 }
 
 /**
- * A saved scenario's name: the edition, where it simulates from, the seed and how many picks it
- * has. `stages` names the ruleset's stages; a stage it doesn't name shows as its ID.
+ * A saved scenario's name: the edition, any other format or draws, where it simulates from, the
+ * seed and how many picks it has. `stages` names the ruleset's stages; a stage it doesn't name
+ * shows as its ID. `formatLabel` names another format; without it, the format shows as its slug.
  */
 export function savedName(
   scenario: Scenario,
   editionName: string | undefined,
   stages: readonly { id: string; name: string }[] = [],
+  formatLabel?: string,
 ): string {
   const from =
     scenario.from === null
@@ -64,6 +67,8 @@ export function savedName(
   const picks = Object.keys(scenario.picks).length;
   return [
     editionName ?? scenario.edition,
+    ...(scenario.format !== undefined ? [`${formatLabel ?? scenario.format} format`] : []),
+    ...drawSummary(scenario.draw),
     from,
     `seed ${scenario.seed}`,
     ...(picks > 0 ? [`${picks} pick${picks === 1 ? "" : "s"}`] : []),

@@ -9,6 +9,7 @@ import {
   eloModel,
   winsNeeded,
 } from "@lol/sim";
+import { withDraws } from "./alternatives";
 import type { EditionPayload } from "./payload";
 import { NOW, type Scenario, pickKey } from "./scenario";
 
@@ -47,7 +48,18 @@ export interface ScenarioSetup {
   keptStages: Set<string>;
 }
 
+/**
+ * A scenario with another format needs the payload set up for it (`formatPayload`); draw
+ * changes apply to whichever ruleset the payload has.
+ */
 export function setupScenario(payload: EditionPayload, scenario: Scenario): ScenarioSetup {
+  if (scenario.format !== payload.format?.edition) {
+    throw new Error(
+      scenario.format === undefined
+        ? "this payload is set up for another format"
+        : `the ${scenario.format} format needs a payload set up for it`,
+    );
+  }
   const stageIds = payload.ruleset.stages.map((stage) => stage.id);
   const now = scenario.from === NOW;
   const fromIndex =
@@ -60,7 +72,10 @@ export function setupScenario(payload: EditionPayload, scenario: Scenario): Scen
   const drawn = new Set([...keptStages, ...(now || scenario.from === null ? [] : [scenario.from])]);
   const ratings = { ...payload.ratings, ...scenario.ratings };
   return {
-    input: { ruleset: payload.ruleset, participants: payload.participants },
+    input: {
+      ruleset: withDraws(payload.ruleset, scenario.draw),
+      participants: payload.participants,
+    },
     model: eloModel(new Map(Object.entries(ratings))),
     resolver: scenarioResolver(
       known.filter((series) => keptStages.has(series.stage)),

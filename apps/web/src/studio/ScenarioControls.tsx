@@ -13,6 +13,7 @@ export function ScenarioControls({
   editions,
   scenario,
   payload,
+  formatLabel,
   onEdition,
   onUpdate,
   onReplace,
@@ -21,6 +22,8 @@ export function ScenarioControls({
   scenario: Scenario;
   /** `null` while the edition's data is loading. */
   payload: EditionPayload | null;
+  /** The other format's label ("Worlds 2024"), once loaded, when the scenario uses one. */
+  formatLabel?: string | undefined;
   /** Starts over on another edition. */
   onEdition: (slug: string) => void;
   onUpdate: (patch: Partial<Scenario>) => void;
@@ -59,6 +62,7 @@ export function ScenarioControls({
         // The edition list is there before the edition's data has loaded.
         editions.find((e) => e.slug === scenario.edition)?.name,
         payload?.ruleset.stages,
+        formatLabel,
       ),
       savedAt: new Date().toISOString(),
       scenario,
@@ -118,7 +122,8 @@ export function ScenarioControls({
             className="input"
             value={scenario.from ?? ""}
             onChange={(e) => onUpdate({ from: e.target.value || null, picks: {} })}
-            disabled={!payload}
+            disabled={!payload || scenario.format !== undefined}
+            aria-describedby={scenario.format !== undefined ? "from-format" : undefined}
           >
             <option value="">The start (simulate everything)</option>
             {payload?.ruleset.stages.slice(1).map((stage) => (
@@ -128,6 +133,11 @@ export function ScenarioControls({
             ))}
             {payload?.edition.live && <option value={NOW}>Now (every result so far real)</option>}
           </select>
+          {scenario.format !== undefined && (
+            <span id="from-format" className="text-muted">
+              Another format starts from scratch.
+            </span>
+          )}
         </label>
         <label className="flex flex-col gap-1 text-sm">
           Seed
