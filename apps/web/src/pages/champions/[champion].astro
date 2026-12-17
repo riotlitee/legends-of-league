@@ -1,0 +1,179 @@
+---
+import { type ChampionHistory, championIndex, editionChampions, kda, presence } from "@lol/data";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { archive, paths, playerName } from "../../lib/archive";
+import { championPaths, editionLabel, patchList } from "../../lib/champions";
+import { percent } from "../../lib/format";
+
+export function getStaticPaths() {
+  return championIndex(archive).map((history) => ({
+    params: { champion: history.slug },
+    props: { history },
+  }));
+}
+
+interface Props {
+  history: ChampionHistory;
+}
+
+const { history } = Astro.props;
+const { champion } = history;
+const first = history.editions[0];
+const last = history.editions.at(-1);
+if (!first || !last) throw new Error(`${champion} was never picked or banned`);
+const span =
+  first === last
+    ? first.bundle.edition.name
+    : `${first.bundle.edition.name} to ${last.bundle.edition.name}`;
+const drafted = history.draftGames > 0;
+---
+
+<BaseLayout
+  title={champion}
+  searchable
+  description={`${champion} at international League of Legends events: picks, bans, presence and win rates by edition, and the players who played it.`}
+  breadcrumbs={[{ label: "Champions", href: championPaths.index() }, { label: champion }]}
+>
+  <header class="mb-8 space-y-1">
+    <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">{champion}</h1>
+    <p class="text-muted">
+      {history.role && <span class="capitalize">{history.role} · </span>}
+      {span}
+    </p>
+    <p>
+      {history.picks} international {history.picks === 1 ? "pick" : "picks"}
+      {history.picks > 0 && <> · {percent(history.wins, history.picks, 1)} win rate</>}
+      {drafted && (
+        <>
+          {" "}
+          · {history.bans} {history.bans === 1 ? "ban" : "bans"}
+        </>
+      )}
+    </p>
+    {history.peak && (
+      <p class="text-sm text-muted">
+        Highest presence: {percent(history.peak.presence, 1, 1)} at the{" "}
+        <a class="link" href={championPaths.edition(history.peak.edition.bundle)}>
+          {history.peak.edition.bundle.edition.name}
+        </a>
+        .
+      </p>
+    )}
+  </header>
+
+  <section aria-labelledby="editions" class="space-y-3">
+    <h2 id="editions" class="text-2xl font-semibold tracking-tight">
+      By edition
+    </h2>
+    <p class="max-w-prose text-sm text-muted">
+      Presence is the share of an edition's games with a recorded draft in which {champion} was
+      picked or banned. Leaguepedia's drafts start in 2017, so earlier editions show picks only.
+    </p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table">
+      <table class="data-table" data-sortable>
+        <caption class="sr-only">{`${champion} by edition`}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Edition</th>
+            <th scope="col">Patch</th>
+            <th scope="col" class="num">
+              Presence
+            </th>
+            <th scope="col" class="num">
+              Picks
+            </th>
+            <th scope="col" class="num">
+              Bans
+            </th>
+            <th scope="col" class="num">
+              Pick rate
+            </th>
+            <th scope="col" class="num">
+              W–L
+            </th>
+            <th scope="col" class="num">
+              Win rate
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {[...history.editions].reverse().map((line) => {
+            const share = presence(line.stats, line);
+            return (
+              <tr>
+                <th scope="row" class="font-normal" data-sort={line.bundle.edition.dates.start}>
+                  <a class="link" href={championPaths.edition(line.bundle)}>
+                    {editionLabel(line.bundle)}
+                  </a>
+                </th>
+                <td class="text-muted">
+                  {patchList(editionChampions(line.bundle).patches) || "—"}
+                </td>
+                <td class="num">{share === undefined ? "—" : percent(share, 1, 1)}</td>
+                <td class="num">{line.stats.picks}</td>
+                <td class="num">{line.draftGames > 0 ? line.stats.bans : "—"}</td>
+                <td class="num">{percent(line.stats.picks, line.games, 1)}</td>
+                <td class="num">
+                  {line.stats.wins}–{line.stats.picks - line.stats.wins}
+                </td>
+                <td class="num">{percent(line.stats.wins, line.stats.picks, 1)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {history.players.length > 0 && (
+    <section aria-labelledby="players" class="mt-10 space-y-3">
+      <h2 id="players" class="text-2xl font-semibold tracking-tight">
+        Players
+      </h2>
+      <p class="text-sm text-muted">
+        Everyone who played {champion} at an international event, most games first.
+      </p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table">
+        <table class="data-table" data-sortable>
+          <caption class="sr-only">{`Players on ${champion}`}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Player</th>
+              <th scope="col">Role</th>
+              <th scope="col" class="num">
+                Games
+              </th>
+              <th scope="col" class="num">
+                Win rate
+              </th>
+              <th scope="col" class="num">
+                K/D/A
+              </th>
+              <th scope="col" class="num">
+                KDA
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {history.players.map((line) => (
+              <tr>
+                <th scope="row" class="font-normal">
+                  <a class="link" href={paths.player(line.player)}>
+                    {playerName(line.player)}
+                  </a>
+                </th>
+                <td class="capitalize text-muted">{line.role}</td>
+                <td class="num">{line.games}</td>
+                <td class="num">{percent(line.wins, line.games, 1)}</td>
+                <td class="num">
+                  {line.kills}/{line.deaths}/{line.assists}
+                </td>
+                <td class="num">{kda(line)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )}
+</BaseLayout>

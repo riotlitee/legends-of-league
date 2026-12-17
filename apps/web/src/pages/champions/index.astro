@@ -1,0 +1,114 @@
+---
+import { championIndex } from "@lol/data";
+import ListFilters from "../../components/ListFilters.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { archive } from "../../lib/archive";
+import { championPaths, editionLabel } from "../../lib/champions";
+import { type Option, appearanceAt, appearanceTokens, filterOptions } from "../../lib/filters";
+import { percent } from "../../lib/format";
+import { withBase } from "../../lib/paths";
+
+const champions = championIndex(archive).map((summary) => {
+  const last = summary.editions.at(-1)?.bundle;
+  if (!last) throw new Error(`${summary.champion} was never picked or banned`);
+  const appearances = summary.appearances.map((a) => appearanceAt(a.bundle, a.team, a.role));
+  // Many picks share an edition, region and role; one token each is enough to filter on.
+  const tokens = [...new Set(appearances.map((a) => appearanceTokens([a])))].join(" ");
+  return {
+    summary,
+    appearances,
+    tokens,
+    search: `${summary.champion} ${summary.slug.replaceAll("-", "")}`,
+    last,
+  };
+});
+const options = filterOptions(champions.map((c) => c.appearances));
+const roles: Option[] = ["top", "jungle", "mid", "bot", "support"].map((role) => [
+  role,
+  role.charAt(0).toUpperCase() + role.slice(1),
+]);
+---
+
+<BaseLayout
+  title="Champions"
+  searchable
+  description="Every champion picked or banned at an international League of Legends event, with picks, bans, presence and win rates."
+>
+  <h1 class="mb-2 text-3xl font-bold tracking-tight sm:text-4xl">Champions</h1>
+  <div class="mb-6 max-w-prose space-y-2 text-muted">
+    <p>
+      Every champion picked or banned at an international event in the archive. Picks and win rates
+      cover every game back to 2011. Bans are only known from 2017, when Leaguepedia's drafts start,
+      so a champion last seen before then shows none.
+    </p>
+    <p class="text-sm">
+      Peak presence is a champion's highest share of one edition's drafted games in which it was
+      picked or banned. The filters find champions picked or banned at the chosen events (role only
+      counts picks); the numbers stay archive-wide. Each edition's own numbers are on its picks and
+      bans page.{" "}
+      <a class="link" href={withBase("/data/")}>
+        About the data
+      </a>
+      .
+    </p>
+  </div>
+  <ListFilters table="champions-table" noun="champions" options={options} roles={roles} />
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table">
+    <table id="champions-table" class="data-table" data-sortable>
+      <caption class="sr-only">Champions</caption>
+      <thead>
+        <tr>
+          <th scope="col">Champion</th>
+          <th scope="col">Main role</th>
+          <th scope="col" class="num">
+            Picks
+          </th>
+          <th scope="col" class="num">
+            Win rate
+          </th>
+          <th scope="col" class="num">
+            Bans
+          </th>
+          <th scope="col" class="num">
+            Peak presence
+          </th>
+          <th scope="col" class="num">
+            Editions
+          </th>
+          <th scope="col">Last seen</th>
+        </tr>
+      </thead>
+      <tbody>
+        {champions.map(({ summary, tokens, search, last }) => (
+          <tr data-search={search} data-appearances={tokens}>
+            <th scope="row" class="font-normal">
+              <a class="link" href={championPaths.champion(summary.champion)}>
+                {summary.champion}
+              </a>
+            </th>
+            <td class="capitalize text-muted">{summary.role ?? "—"}</td>
+            <td class="num">{summary.picks}</td>
+            <td class="num">{percent(summary.wins, summary.picks, 1)}</td>
+            <td class="num">{summary.draftGames > 0 ? summary.bans : "—"}</td>
+            <td class="num">
+              {summary.peak ? (
+                <>
+                  {percent(summary.peak.presence, 1, 1)}{" "}
+                  <span class="text-muted">({editionLabel(summary.peak.edition.bundle)})</span>
+                </>
+              ) : (
+                "—"
+              )}
+            </td>
+            <td class="num">{summary.editions.length}</td>
+            <td data-sort={last.edition.dates.start}>
+              <a class="link" href={championPaths.edition(last)}>
+                {editionLabel(last)}
+              </a>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</BaseLayout>

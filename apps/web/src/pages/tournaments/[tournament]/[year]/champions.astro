@@ -1,0 +1,108 @@
+---
+import { type EditionBundle, editionChampions, idSlug } from "@lol/data";
+import ChampionMetaTable from "../../../../components/ChampionMetaTable.astro";
+import BaseLayout from "../../../../layouts/BaseLayout.astro";
+import { archive, paths, tournamentName } from "../../../../lib/archive";
+import { championPaths, hasChampionPage, patchList } from "../../../../lib/champions";
+import { withBase } from "../../../../lib/paths";
+
+export function getStaticPaths() {
+  return archive.editions.filter(hasChampionPage).map((bundle) => ({
+    params: { tournament: idSlug(bundle.edition.tournament), year: String(bundle.edition.year) },
+    props: { bundle },
+  }));
+}
+
+interface Props {
+  bundle: EditionBundle;
+}
+
+const { bundle } = Astro.props;
+const { edition } = bundle;
+const meta = editionChampions(bundle);
+const picked = meta.champions.filter((c) => c.picks > 0).length;
+const banned = meta.champions.filter((c) => c.bans > 0).length;
+const noDrafts = meta.games - meta.draftGames;
+const title = `${edition.name}: picks and bans`;
+---
+
+<BaseLayout
+  title={title}
+  searchable
+  description={`Champion picks, bans, presence and win rates at the ${edition.name}.`}
+  breadcrumbs={[
+    { label: "Tournaments", href: withBase("/tournaments/") },
+    { label: tournamentName(edition.tournament), href: paths.tournament(edition.tournament) },
+    { label: String(edition.year), href: paths.edition(bundle) },
+    { label: "Picks and bans" },
+  ]}
+>
+  <header class="mb-8 space-y-2">
+    <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Picks and bans</h1>
+    <p class="text-lg">
+      <a class="link" href={paths.edition(bundle)}>
+        {edition.name}
+      </a>
+    </p>
+    <p class="text-muted">
+      {meta.games} games
+      {meta.patches.length > 0 && <> · patch {patchList(meta.patches)}</>} · {picked} champions
+      picked
+      {meta.draftGames > 0 && <>, {banned} banned</>}
+    </p>
+  </header>
+
+  <section aria-labelledby="meta-heading" class="space-y-3">
+    <h2 id="meta-heading" class="text-2xl font-semibold tracking-tight">
+      Champions
+    </h2>
+    {meta.draftGames === 0 ? (
+      <p class="max-w-prose text-sm text-muted">
+        Leaguepedia has no drafts for this edition (they start in 2017), so its bans and presence
+        are unknown. Picks come from each player's champion in the game's stats.{" "}
+        <a class="link" href={withBase("/data/")}>
+          About the data
+        </a>
+        .
+      </p>
+    ) : (
+      <p class="max-w-prose text-sm text-muted">
+        Presence is the share of the {meta.draftGames} games with a recorded draft in which the
+        champion was picked or banned. Pick rate is the share of all {meta.games} games it was
+        picked in, and win rate is wins per pick.
+        {noDrafts > 0 && ` ${noDrafts} games have no recorded draft and count only for picks.`}
+      </p>
+    )}
+    <ChampionMetaTable table={meta} caption={`Champion picks and bans at the ${edition.name}`} />
+  </section>
+
+  {meta.patches.length > 1 && (
+    <section aria-labelledby="patches-heading" class="mt-10 space-y-3">
+      <h2 id="patches-heading" class="text-2xl font-semibold tracking-tight">
+        By patch
+      </h2>
+      {meta.patches.map((patch) => (
+        <details class="card p-4">
+          <summary class="cursor-pointer font-medium">
+            Patch {patch.patch} · {patch.games} games
+          </summary>
+          <div class="mt-3">
+            <ChampionMetaTable
+              table={patch}
+              caption={`Champion picks and bans on patch ${patch.patch}`}
+            />
+          </div>
+        </details>
+      ))}
+      {meta.unknownPatchGames > 0 && (
+        <p class="text-sm text-muted">{meta.unknownPatchGames} games have no recorded patch.</p>
+      )}
+    </section>
+  )}
+
+  <p class="mt-10 text-sm">
+    <a class="link" href={championPaths.index()}>
+      Every champion across the archive
+    </a>
+  </p>
+</BaseLayout>
