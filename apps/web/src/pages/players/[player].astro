@@ -4,6 +4,7 @@ import type { Player } from "@lol/schema";
 import TeamLink from "../../components/TeamLink.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { archive, paths } from "../../lib/archive";
+import { championPaths } from "../../lib/champions";
 import { withBase } from "../../lib/paths";
 import { percent } from "../../lib/format";
 
@@ -135,7 +136,9 @@ const countryName = player.country
             {career.champions.map((line) => (
               <tr>
                 <th scope="row" class="font-normal">
-                  {line.champion}
+                  <a class="link" href={championPaths.champion(line.champion)}>
+                    {line.champion}
+                  </a>
                 </th>
                 <td class="num">{line.games}</td>
                 <td class="num">{percent(line.wins, line.games)}</td>

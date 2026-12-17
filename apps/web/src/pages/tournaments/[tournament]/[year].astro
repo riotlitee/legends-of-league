@@ -16,6 +16,7 @@ import {
   teamLabels,
   tournamentName,
 } from "../../../lib/archive";
+import { championPaths, hasChampionPage } from "../../../lib/champions";
 import { correctedKeys, overridesUrl } from "../../../lib/corrections";
 import { withBase } from "../../../lib/paths";
 import { isUnderway } from "../../../lib/phase";
@@ -129,6 +130,11 @@ function sourceLabel(url: string): string {
       <a class="btn" href="#format">
         Format
       </a>
+      {hasChampionPage(bundle) && (
+        <a class="btn" href={championPaths.edition(bundle)}>
+          Picks and bans
+        </a>
+      )}
       <a class="btn btn-primary" href={withBase(`/simulate/#ed=${idSlug(edition.id)}`)}>
         {underway ? "Forecast the rest" : "Simulate this edition"}
       </a>

@@ -14,6 +14,7 @@ import {
   teamTag,
   tournamentName,
 } from "../../lib/archive";
+import { championPaths } from "../../lib/champions";
 import { correctedKeys, overridesUrl } from "../../lib/corrections";
 
 export function getStaticPaths() {
@@ -200,7 +201,11 @@ const corrected = correctedKeys(
                         </a>
                       </th>
                       <td class="capitalize text-muted">{row.role}</td>
-                      <td>{row.champion}</td>
+                      <td>
+                        <a class="link" href={championPaths.champion(row.champion)}>
+                          {row.champion}
+                        </a>
+                      </td>
                       <td class="num">
                         {row.kills}/{row.deaths}/{row.assists}
                       </td>

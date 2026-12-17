@@ -1,39 +1,78 @@
-import type { MonteCarloResult } from "@lol/sim";
 import type { EditionPayload } from "./payload";
+import {
+  type PlaceTier,
+  type RankedTeam,
+  type TierShare,
+  percent,
+  rangeLabel,
+  tierShares,
+} from "./placements";
 
-const placeLabel = ([from, to]: [number, number]) => (from === to ? `${from}` : `${from}–${to}`);
+const SPARK = { width: 72, gap: 2, height: 20 };
 
-/** Share of runs where the team finished at or above `position`. */
-function atLeast(placements: Record<string, number>, position: number): number {
-  return Object.entries(placements)
-    .filter(([label]) => Number(label.split("-")[0]) <= position)
-    .reduce((sum, [, share]) => sum + share, 0);
+/**
+ * A team's placement distribution in miniature: one column per place tier, best place on the
+ * left, every team on the same scale. Decorative: the placement chart and the table of every
+ * team's places carry the numbers.
+ */
+function PlaceSpark({ shares, scale }: { shares: TierShare[]; scale: number }) {
+  const bar = Math.max((SPARK.width + SPARK.gap) / Math.max(shares.length, 1) - SPARK.gap, 2);
+  return (
+    <svg
+      width={SPARK.width}
+      height={SPARK.height + 1}
+      viewBox={`0 0 ${SPARK.width} ${SPARK.height + 1}`}
+      aria-hidden="true"
+      className="block"
+    >
+      <line
+        x1={0}
+        x2={SPARK.width}
+        y1={SPARK.height + 0.5}
+        y2={SPARK.height + 0.5}
+        stroke="var(--color-line)"
+        strokeWidth={1}
+      />
+      {shares.map(({ tier, share }, i) => {
+        if (share === 0) return null;
+        // A place that happened at all stays visible, however rare.
+        const height = Math.max((share / scale) * SPARK.height, 1);
+        return (
+          <rect
+            key={tier.label}
+            x={i * (bar + SPARK.gap)}
+            y={SPARK.height - height}
+            width={bar}
+            height={height}
+            rx={1}
+            fill="var(--series-1)"
+          />
+        );
+      })}
+    </svg>
+  );
 }
 
-const percent = (share: number) =>
-  share === 0 ? "–" : share < 0.001 ? "<0.1%" : `${(share * 100).toFixed(1)}%`;
-
 export function OddsTable({
-  result,
+  ranked,
+  tiers,
+  scale,
   payload,
   ratings,
   caption,
+  selected,
+  onSelect,
 }: {
-  result: MonteCarloResult;
+  ranked: RankedTeam[];
+  tiers: PlaceTier[];
+  /** The largest share of any tier, the miniature charts' full height. */
+  scale: number;
   payload: EditionPayload;
   ratings: Record<string, number>;
   caption: string;
+  selected: string;
+  onSelect: (team: string) => void;
 }) {
-  const rows = Object.entries(result.teams)
-    .map(([team, outlook]) => ({
-      team,
-      outlook,
-      final: atLeast(outlook.placements, 2),
-      top4: atLeast(outlook.placements, 4),
-    }))
-    .sort(
-      (a, b) => b.outlook.champion - a.outlook.champion || b.final - a.final || b.top4 - a.top4,
-    );
   return (
     <div className="table-scroll" tabIndex={0} role="region" aria-label={caption}>
       <table className="data-table">
@@ -53,18 +92,21 @@ export function OddsTable({
             <th scope="col" className="num">
               Top 4
             </th>
+            <th scope="col">Places</th>
             <th scope="col" className="num">
               Real place
             </th>
           </tr>
         </thead>
         <tbody>
-          {rows.map(({ team, outlook, final, top4 }) => {
+          {ranked.map(({ team, outlook, final, top4 }) => {
             const actual = payload.actualPlacements[team];
+            const name = payload.teams[team]?.name ?? team;
+            const isSelected = team === selected;
             return (
               <tr key={team}>
                 <th scope="row" className="font-normal">
-                  {payload.teams[team]?.name ?? team}
+                  {name}
                   <span className="ml-1.5 rounded bg-surface-2 px-1 py-0.5 text-xs text-muted">
                     {payload.regions[payload.teams[team]?.region ?? ""] ?? ""}
                   </span>
@@ -73,7 +115,21 @@ export function OddsTable({
                 <td className="num font-semibold">{percent(outlook.champion)}</td>
                 <td className="num">{percent(final)}</td>
                 <td className="num">{percent(top4)}</td>
-                <td className="num">{actual ? placeLabel(actual) : "—"}</td>
+                <td className="py-1">
+                  <button
+                    type="button"
+                    aria-pressed={isSelected}
+                    aria-label={`${name}: show simulated placements`}
+                    data-testid="place-spark"
+                    onClick={() => onSelect(team)}
+                    className={`rounded border px-1.5 py-1 hover:border-accent ${
+                      isSelected ? "border-accent bg-surface-2" : "border-transparent"
+                    }`}
+                  >
+                    <PlaceSpark shares={tierShares(outlook, tiers)} scale={scale} />
+                  </button>
+                </td>
+                <td className="num">{actual ? rangeLabel(actual) : "—"}</td>
               </tr>
             );
           })}
