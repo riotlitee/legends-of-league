@@ -1,19 +1,31 @@
 ---
 import { teamHistory } from "@lol/data";
+import ListFilters from "../../components/ListFilters.astro";
 import TeamLink from "../../components/TeamLink.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { archive } from "../../lib/archive";
+import { appearanceAt, appearanceTokens, filterOptions } from "../../lib/filters";
 
 const teams = [...archive.entities.teams.values()]
-  .map((team) => ({ team, appearances: teamHistory(archive, team.id) }))
-  .filter((row) => row.appearances.length > 0)
+  .map((team) => {
+    const history = teamHistory(archive, team.id);
+    return {
+      team,
+      history,
+      search: [team.name, team.shortName].filter(Boolean).join(" "),
+      appearances: history.map((a) => appearanceAt(a.bundle, team.id)),
+    };
+  })
+  .filter((row) => row.history.length > 0)
   .sort((a, b) => a.team.name.localeCompare(b.team.name, "en", { sensitivity: "base" }));
+const options = filterOptions(teams.map((t) => t.appearances));
 ---
 
 <BaseLayout title="Teams" searchable>
   <h1 class="mb-6 text-3xl font-bold tracking-tight sm:text-4xl">Teams</h1>
+  <ListFilters table="teams-table" noun="teams" options={options} />
   <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table">
-    <table class="data-table" data-sortable>
+    <table id="teams-table" class="data-table" data-sortable>
       <caption class="sr-only">Teams with international appearances</caption>
       <thead>
         <tr>
@@ -28,14 +40,14 @@ const teams = [...archive.entities.teams.values()]
         </tr>
       </thead>
       <tbody>
-        {teams.map(({ team, appearances }) => (
-          <tr>
+        {teams.map(({ team, history, search, appearances }) => (
+          <tr data-search={search} data-appearances={appearanceTokens(appearances)}>
             <th scope="row" class="font-normal">
               <TeamLink team={team.id} region={team.region} />
             </th>
             <td class="text-muted">{team.shortName ?? "—"}</td>
-            <td class="num">{appearances.length}</td>
-            <td class="num">{appearances.filter((a) => a.standing.place?.[0] === 1).length}</td>
+            <td class="num">{history.length}</td>
+            <td class="num">{history.filter((a) => a.standing.place?.[0] === 1).length}</td>
           </tr>
         ))}
       </tbody>
