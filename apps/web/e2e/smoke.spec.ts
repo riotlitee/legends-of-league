@@ -42,6 +42,8 @@ test("finds a player through search", async ({ page }) => {
   await page.getByRole("link", { name: "Faker" }).first().click();
   await expect(page).toHaveURL(/\/players\/faker\/$/);
   await expect(page.getByRole("heading", { name: "Champions" })).toBeVisible();
+  // Screen readers name the table by its caption.
+  await expect(page.getByRole("table", { name: "Faker by edition" })).toBeAttached();
 });
 
 test("remembers the chosen theme", async ({ page }) => {
