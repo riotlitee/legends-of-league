@@ -1,0 +1,75 @@
+# Group letters Leaguepedia's TournamentGroups table lacks for the 2024 MSI Play-In.
+# The groups follow from who played whom; the letters are what both sources show.
+corrections:
+  - id: msi-2024-group-t1
+    author: zhenga8533
+    date: "2026-12-17"
+    reason: Leaguepedia has no group draw for this stage; its event page and Wikipedia both put this team in Group A.
+    sources:
+      - https://lol.fandom.com/index.php?title=2024_Mid-Season_Invitational&oldid=4557010
+      - https://en.wikipedia.org/wiki/2024_Mid-Season_Invitational
+    add:
+      group: { stage: play-in, group: A, team: "team:t1" }
+  - id: msi-2024-group-flyquest
+    author: zhenga8533
+    date: "2026-12-17"
+    reason: Leaguepedia has no group draw for this stage; its event page and Wikipedia both put this team in Group A.
+    sources:
+      - https://lol.fandom.com/index.php?title=2024_Mid-Season_Invitational&oldid=4557010
+      - https://en.wikipedia.org/wiki/2024_Mid-Season_Invitational
+    add:
+      group: { stage: play-in, group: A, team: "team:flyquest" }
+  - id: msi-2024-group-psg-talon
+    author: zhenga8533
+    date: "2026-12-17"
+    reason: Leaguepedia has no group draw for this stage; its event page and Wikipedia both put this team in Group A.
+    sources:
+      - https://lol.fandom.com/index.php?title=2024_Mid-Season_Invitational&oldid=4557010
+      - https://en.wikipedia.org/wiki/2024_Mid-Season_Invitational
+    add:
+      group: { stage: play-in, group: A, team: "team:psg-talon" }
+  - id: msi-2024-group-estral-esports
+    author: zhenga8533
+    date: "2026-12-17"
+    reason: Leaguepedia has no group draw for this stage; its event page and Wikipedia both put this team in Group A.
+    sources:
+      - https://lol.fandom.com/index.php?title=2024_Mid-Season_Invitational&oldid=4557010
+      - https://en.wikipedia.org/wiki/2024_Mid-Season_Invitational
+    add:
+      group: { stage: play-in, group: A, team: "team:estral-esports" }
+  - id: msi-2024-group-top-esports
+    author: zhenga8533
+    date: "2026-12-17"
+    reason: Leaguepedia has no group draw for this stage; its event page and Wikipedia both put this team in Group B.
+    sources:
+      - https://lol.fandom.com/index.php?title=2024_Mid-Season_Invitational&oldid=4557010
+      - https://en.wikipedia.org/wiki/2024_Mid-Season_Invitational
+    add:
+      group: { stage: play-in, group: B, team: "team:top-esports" }
+  - id: msi-2024-group-fnatic
+    author: zhenga8533
+    date: "2026-12-17"
+    reason: Leaguepedia has no group draw for this stage; its event page and Wikipedia both put this team in Group B.
+    sources:
+      - https://lol.fandom.com/index.php?title=2024_Mid-Season_Invitational&oldid=4557010
+      - https://en.wikipedia.org/wiki/2024_Mid-Season_Invitational
+    add:
+      group: { stage: play-in, group: B, team: "team:fnatic" }
+  - id: msi-2024-group-gam-esports
+    author: zhenga8533
+    date: "2026-12-17"
+    reason: Leaguepedia has no group draw for this stage; its event page and Wikipedia both put this team in Group B.
+    sources:
+      - https://lol.fandom.com/index.php?title=2024_Mid-Season_Invitational&oldid=4557010
+      - https://en.wikipedia.org/wiki/2024_Mid-Season_Invitational
+    add:
+      group: { stage: play-in, group: B, team: "team:gam-esports" }
+  - id: msi-2024-group-loud
+    author: zhenga8533
+    date: "2026-12-17"
+    reason: Leaguepedia has no group draw for this stage; its event page and Wikipedia both put this team in Group B.
+    sources:
+      - https://lol.fandom.com/index.php?title=2024_Mid-Season_Invitational&oldid=4557010
+      - https://en.wikipedia.org/wiki/2024_Mid-Season_Invitational
+    add:
+      group: { stage: play-in, group: B, team: "team:loud" }
