@@ -7,6 +7,12 @@ from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
+from lol_ingest.corrections import (
+    Correction,
+    CorrectionsError,
+    apply_corrections,
+    load_corrections,
+)
 from lol_ingest.edition_data import EditionData, Issue, load_edition, save_edition
 from lol_ingest.identity import EntityStore
 from lol_ingest.jsonio import write_text_atomic
@@ -58,7 +64,8 @@ def save_snapshot(snapshot_dir: Path, slug: str, snapshot: Snapshot) -> Path:
 
 
 def run(options: RunOptions, fetch: Fetch, now: datetime) -> list[EditionReport]:
-    specs = load_registry(options.data_dir).select(options.tournament, options.year, options.status)
+    registry = load_registry(options.data_dir)
+    specs = registry.select(options.tournament, options.year, options.status)
     if not specs and options.status in ("live", "active"):
         return []  # The scheduled live sync runs even when no event is live.
     if not specs:
@@ -66,6 +73,10 @@ def run(options: RunOptions, fetch: Fetch, now: datetime) -> list[EditionReport]
             f"no editions in data/editions.yaml match tournament={options.tournament} "
             f"year={options.year}"
         )
+    try:
+        corrections = load_corrections(options.data_dir, {spec.slug for spec in registry.editions})
+    except CorrectionsError as error:
+        raise UsageError(str(error)) from error
     store = EntityStore.load(options.data_dir)
     # Each edition is fetched once, even when it is re-imported after finishing.
     snapshots: dict[tuple[str, bool], Snapshot] = {}
@@ -80,13 +91,14 @@ def run(options: RunOptions, fetch: Fetch, now: datetime) -> list[EditionReport]
 
     reports = []
     for spec in specs:
-        report = _run_edition(spec, options, fetch_once, store, now)
+        fixes = corrections.get(spec.slug, [])
+        report = _run_edition(spec, options, fetch_once, store, now, fixes)
         # A status change is re-imported under the new status first, and the registry is only
         # updated once that succeeds: a failed re-import leaves the edition's data and its
         # status as they were (provisional and live), instead of "completed" over provisional.
         if spec.status == "upcoming" and _started(report):
             live = spec.model_copy(update={"status": "live"})
-            report = _run_edition(live, options, fetch_once, store, now)
+            report = _run_edition(live, options, fetch_once, store, now, fixes)
             if report.errors:
                 reports.append(report)
                 continue
@@ -96,7 +108,7 @@ def run(options: RunOptions, fetch: Fetch, now: datetime) -> list[EditionReport]
         if spec.status == "live" and _finished(report):
             finished = spec.model_copy(update={"status": "completed"})
             started = report.started
-            report = _run_edition(finished, options, fetch_once, store, now)
+            report = _run_edition(finished, options, fetch_once, store, now, fixes)
             report.started = started
             if not report.errors:
                 set_status(options.data_dir, spec.tournament, spec.year, "completed")
@@ -137,7 +149,12 @@ def _finished(report: EditionReport) -> bool:
 
 
 def _run_edition(
-    spec: EditionSpec, options: RunOptions, fetch: Fetch, store: EntityStore, now: datetime
+    spec: EditionSpec,
+    options: RunOptions,
+    fetch: Fetch,
+    store: EntityStore,
+    now: datetime,
+    corrections: list[Correction],
 ) -> EditionReport:
     report = EditionReport(edition=spec.slug, operation=options.operation, status=spec.status)
     directory = edition_dir(options.data_dir, spec.tournament, spec.year)
@@ -151,6 +168,19 @@ def _run_edition(
         else:
             report.issues = validate_edition(existing[0], store)
             report.gaps = existing[1].gaps
+            # Committed data has every correction in it, unless none was imported since.
+            checked = apply_corrections(existing[0], corrections)
+            report.issues += checked.issues
+            report.corrections = checked.outcomes
+            report.issues += [
+                Issue(
+                    "warning",
+                    "correction-pending",
+                    f"correction {fix}: not in the committed data yet; the next import applies it",
+                )
+                for fix, outcome in checked.outcomes.items()
+                if outcome == "applied"
+            ]
         return report
 
     # Entities proposed while normalizing a failing edition must not be saved.
@@ -162,7 +192,22 @@ def _run_edition(
     report.snapshot_sha256 = snapshot.sha256()
     normalized = normalize(snapshot, spec, store)
     report.gaps = normalized.gaps
-    report.issues = normalized.issues + validate_edition(normalized.data, store)
+    corrected = apply_corrections(normalized.data, corrections)
+    report.corrections = corrected.outcomes
+    report.issues = (
+        normalized.issues
+        + corrected.issues
+        + [
+            Issue(
+                "warning",
+                "correction-redundant",
+                f"correction {fix}: the provider's data already matches it, so it can go",
+            )
+            for fix, outcome in corrected.outcomes.items()
+            if outcome == "no-effect"
+        ]
+        + validate_edition(corrected.data, store)
+    )
     if report.errors:
         store.restore(checkpoint)
         return report
@@ -170,12 +215,14 @@ def _run_edition(
     run_id = f"{spec.slug}-{now:%Y%m%dT%H%M%SZ}"
     result = merge(
         existing,
-        normalized.data,
+        corrected.data,
         refs=normalized.refs,
         gaps=normalized.gaps,
         provider=PROVIDER,
         run_id=run_id,
         force=options.force,
+        raw=normalized.data,
+        corrections=corrected.touched,
     )
     report.merge = result
     merged = EditionData.from_records(result.records)

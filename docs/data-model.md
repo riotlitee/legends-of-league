@@ -54,6 +54,9 @@ which records changed. Generated IDs follow the edition and the source schedule,
 - `provisional`: imported while an edition is upcoming or live. Updates apply freely.
 - `gaps` in `provenance.json`: data the edition should have but the provider lacks, such as
   missing drafts or player stats.
+- `corrections`: the IDs of the reviewed corrections in `data/overrides/` that changed or added
+  the record, with `providerHash`, the hash of the provider's own version. A record that only a
+  correction supplies has no `provider`. See [ingestion.md](ingestion.md#corrections).
 
 ### Not yet modelled
 
