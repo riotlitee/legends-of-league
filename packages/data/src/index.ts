@@ -98,3 +98,13 @@ export {
   gameChampions,
   presence,
 } from "./champions";
+export {
+  type EraDominance,
+  type EraField,
+  type TeamEdition,
+  PERFORMANCE_PRIOR_GAMES,
+  crossEraGameChance,
+  eraDominance,
+  mostDominant,
+  performanceRating,
+} from "./eras";

@@ -1,0 +1,223 @@
+---
+import { type TeamEdition, mostDominant, placeText } from "@lol/data";
+import EraNote from "../../components/stats/EraNote.astro";
+import TeamLink from "../../components/TeamLink.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { tournamentShortName } from "../../lib/archive";
+import { MIN_GAMES, TOP_RUNS, clearestFavourites } from "../../lib/eras";
+import { bundleOf, dominance, rankingsPaths } from "../../lib/history";
+import { withBase } from "../../lib/paths";
+import EraCompare from "../../stats/EraCompare";
+import { fieldWinChance, percent, record, signed, signedSd } from "../../stats/eras";
+
+const leaders = mostDominant(dominance.teams, MIN_GAMES).slice(0, TOP_RUNS);
+const favourites = clearestFavourites(dominance.teams);
+const eventOf = (row: TeamEdition) => {
+  const bundle = bundleOf(row.edition);
+  const { edition } = bundle;
+  return {
+    name: `${tournamentShortName(edition.tournament)} ${edition.year}`,
+    fullName: edition.name,
+    path: rankingsPaths.edition(bundle),
+  };
+};
+const games = (row: TeamEdition) => [row.games.wins, row.games.losses] as [number, number];
+const series = (row: TeamEdition) => [row.series.wins, row.series.losses] as [number, number];
+const favouritesWon = favourites.filter((row) => row.place?.[0] === 1).length;
+const champions = leaders.filter((row) => row.place?.[0] === 1).length;
+---
+
+<BaseLayout
+  title="Dominance across eras"
+  searchable
+  description="The most dominant runs at international League of Legends tournaments, each measured against its own field, and a side-by-side comparison of teams from different eras."
+  breadcrumbs={[{ label: "Stats", href: withBase("/stats/") }, { label: "Dominance across eras" }]}
+>
+  <h1 class="mb-2 text-3xl font-bold tracking-tight sm:text-4xl">Dominance across eras</h1>
+  <p class="mb-4 max-w-3xl text-muted">
+    Was SK Telecom T1 at the 2015 World Championship more dominant than T1 in 2024? Teams from
+    different years never played each other, so each run (one team at one event) is measured against
+    the field it actually faced, and runs are compared by how far they stood above it.
+  </p>
+  <EraNote />
+
+  <nav aria-label="Sections" class="mt-8 flex flex-wrap gap-2 text-sm">
+    {[
+      ["most-dominant", "Most dominant runs"],
+      ["favourites", "Clearest favourites"],
+      ["compare", "Compare two teams"],
+    ].map(([id, label]) => (
+      <a class="btn" href={`#${id}`}>
+        {label}
+      </a>
+    ))}
+  </nav>
+
+  <div class="mt-10 space-y-12">
+    <section aria-labelledby="most-dominant" class="space-y-3">
+      <h2 id="most-dominant" class="text-2xl font-semibold tracking-tight">
+        Most dominant runs
+      </h2>
+      <p class="max-w-3xl text-sm text-muted">
+        Ranked by <strong class="text-text">win chance against the field</strong>: how often the
+        team would beat the event's average team in one game, judged by the games it won there and
+        how strong the teams it beat and lost to were rated. <em>Above the field</em> is the same
+        measure in rating points: the team's performance rating minus the field's mean rating.{" "}
+        <em>Going in</em> is where its rating stood before the event, in standard deviations above
+        the field's mean. Runs of at least {MIN_GAMES} games; {champions} of the top{" "}
+        {leaders.length} won their event.
+      </p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Most dominant runs">
+        <table class="data-table" data-sortable>
+          <caption class="sr-only">
+            {`The ${leaders.length} most dominant runs by win chance against the event's average team`}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col" class="num">
+                #
+              </th>
+              <th scope="col">Team</th>
+              <th scope="col">Event</th>
+              <th scope="col" class="num">
+                Finish
+              </th>
+              <th scope="col" class="num">
+                Games
+              </th>
+              <th scope="col" class="num">
+                Series
+              </th>
+              <th scope="col" class="num">
+                Win chance against the field
+              </th>
+              <th scope="col" class="num">
+                Above the field
+              </th>
+              <th scope="col" class="num">
+                Going in (SD)
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {leaders.map((row, index) => {
+              const event = eventOf(row);
+              return (
+                <tr>
+                  <td class="num">{index + 1}</td>
+                  <th scope="row" class="font-normal whitespace-nowrap">
+                    <TeamLink team={row.team} />
+                  </th>
+                  <td class="whitespace-nowrap">
+                    <a class="link" href={event.path} title={event.fullName}>
+                      {event.name}
+                    </a>
+                  </td>
+                  <td class="num" data-sort={row.place ? String(row.place[0]) : undefined}>
+                    {placeText(row.place)}
+                  </td>
+                  <td
+                    class="num"
+                    data-sort={String(row.games.wins / (row.games.wins + row.games.losses))}
+                  >
+                    {record(games(row))}
+                  </td>
+                  <td
+                    class="num"
+                    data-sort={String(row.series.wins / (row.series.wins + row.series.losses))}
+                  >
+                    {record(series(row))}
+                  </td>
+                  <td class="num font-semibold" data-sort={String(row.performanceGap)}>
+                    {percent(fieldWinChance(row.performanceGap))}
+                  </td>
+                  <td class="num" data-sort={String(row.performanceGap)}>
+                    {signed(row.performanceGap)}
+                  </td>
+                  <td class="num" data-sort={row.z === undefined ? undefined : String(row.z)}>
+                    {row.z === undefined ? "—" : signedSd(row.z)}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="favourites" class="space-y-3">
+      <h2 id="favourites" class="text-2xl font-semibold tracking-tight">
+        Clearest favourites going in
+      </h2>
+      <p class="max-w-3xl text-sm text-muted">
+        The events where the top-rated team led the second-rated by the most going in, in standard
+        deviations of that event's ratings (and in rating points). Being far ahead on paper didn't
+        settle it: {favouritesWon} of these {favourites.length} favourites won.
+      </p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Clearest favourites">
+        <table class="data-table">
+          <caption class="sr-only">
+            {`The ${favourites.length} biggest leads of the top-rated team going into an event`}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Event</th>
+              <th scope="col">Rated highest</th>
+              <th scope="col" class="num">
+                Lead (SD)
+              </th>
+              <th scope="col" class="num">
+                Lead (points)
+              </th>
+              <th scope="col" class="num">
+                Finish
+              </th>
+              <th scope="col" class="num">
+                Win chance against the field
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {favourites.map((row) => {
+              const event = eventOf(row);
+              return (
+                <tr>
+                  <th scope="row" class="font-normal whitespace-nowrap">
+                    <a class="link" href={event.path} title={event.fullName}>
+                      {event.name}
+                    </a>
+                  </th>
+                  <td class="whitespace-nowrap">
+                    <TeamLink team={row.team} />
+                  </td>
+                  <td class="num">{signedSd(row.gapToNextSd)}</td>
+                  <td class="num">{signed(row.gapToNext)}</td>
+                  <td class="num">{placeText(row.place)}</td>
+                  <td class="num">
+                    {row.performanceGap === undefined
+                      ? "—"
+                      : percent(fieldWinChance(row.performanceGap))}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="compare" class="space-y-3">
+      <h2 id="compare" class="text-2xl font-semibold tracking-tight">
+        Compare two teams
+      </h2>
+      <p class="max-w-3xl text-sm text-muted">
+        Pick any two runs, from any events. Every measure in the table is computed from real
+        results; only the head-to-head below it is speculative.
+      </p>
+      <EraCompare client:visible dataUrl={withBase("/stats/eras.json")} />
+      <noscript>
+        <p class="text-muted">The comparison needs JavaScript.</p>
+      </noscript>
+    </section>
+  </div>
+</BaseLayout>

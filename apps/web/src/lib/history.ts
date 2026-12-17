@@ -1,9 +1,15 @@
-/** Build-time Elo history for the power rankings and upsets pages (see `ratingsHistory`). */
-import { type EditionBundle, idSlug, ratingsHistory } from "@lol/data";
+/**
+ * Build-time Elo history for the power rankings, upsets and cross-era pages (see
+ * `ratingsHistory` and `eraDominance`).
+ */
+import { type EditionBundle, eraDominance, idSlug, ratingsHistory } from "@lol/data";
 import { archive, orgName, orgTeam, paths, teamName, teamTag } from "./archive";
 import { withBase } from "./paths";
 
 export const history = ratingsHistory(archive);
+
+/** Each team's era-relative measures at each edition. */
+export const dominance = eraDominance(archive.editions, history);
 
 export const bundles = new Map(archive.editions.map((bundle) => [bundle.edition.id, bundle]));
 
@@ -31,4 +37,7 @@ export const rankingsPaths = {
   edition: (bundle: EditionBundle) =>
     withBase(`/stats/rankings/${idSlug(bundle.edition.tournament)}/${bundle.edition.year}/`),
   upsets: withBase("/stats/upsets/"),
+  eras: withBase("/stats/eras/"),
+  /** The cross-era page with a run picked first in its comparison. */
+  compare: (run: string) => withBase(`/stats/eras/?a=${run}#compare`),
 };

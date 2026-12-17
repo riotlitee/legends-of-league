@@ -1,0 +1,38 @@
+---
+import { PERFORMANCE_PRIOR_GAMES } from "@lol/data";
+import { REPO_URL } from "../../lib/corrections";
+import { rankingsPaths } from "../../lib/history";
+---
+
+<aside role="note" class="max-w-3xl rounded-lg border border-border bg-surface px-4 py-3 text-sm">
+  <p>
+    <strong>Ratings from different eras aren't directly comparable.</strong> An Elo rating only
+    means something against the teams rated alongside it. The pool of rated teams, the spread of
+    ratings and the strength of the field all change from year to year: in the early years few
+    international games had been played, so ratings sat close together. A 1700 in 2015 and a 1700 in
+    2024 don't describe the same team.
+  </p>
+  <p class="mt-2">
+    So every measure here compares a team only with the field at the same event: its results against
+    the opponents it actually played, and its rating going in against the other teams' ratings going
+    in. That removes the differences in rating level and spread between eras. It can't remove the
+    difference in quality: nothing links the average team of 2015 to the average team of 2024, so
+    "more dominant over its field" doesn't mean "stronger". Fields also differ in make-up, as later
+    Worlds include more teams from smaller regions, and early events have fewer games.
+  </p>
+  <p class="mt-2 text-muted">
+    How it works: the ratings are the{" "}
+    <a class="link" href={rankingsPaths.index}>
+      power rankings'
+    </a>{" "}
+    Elo, from international games before each series. A team's performance rating is the rating at
+    which its expected wins against the opponents it played, at their ratings going into each
+    series, equal the games it won, with {PERFORMANCE_PRIOR_GAMES} imaginary even games against the
+    field's average so short or perfect runs stay finite. Computed from real results; only the
+    head-to-head is speculative (
+    <a class="link" href={`${REPO_URL}/blob/main/docs/simulation.md#cross-era-comparisons`}>
+      method
+    </a>
+    ).
+  </p>
+</aside>
