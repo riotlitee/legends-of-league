@@ -162,11 +162,22 @@ class Placement(CanonicalModel):
 
 class ProvenanceRecord(CanonicalModel):
     key: str = Field(description="Record key, e.g. 'series:ser:worlds-2024-swiss-round-1-01'.")
-    provider: Provider
+    provider: Provider | None = Field(
+        default=None, description="Empty for a record that only a correction supplies."
+    )
     ref: str = Field(description="Provider identifier of the source row(s).")
     hash: str = Field(description="Truncated SHA-256 of the normalized record.")
     import_run: str = Field(description="Run that last wrote the record; see data/_meta.")
     status: RecordStatus
+    corrections: list[str] | None = Field(
+        default=None,
+        description="IDs of the corrections in data/overrides that changed the record, in order.",
+    )
+    provider_hash: str | None = Field(
+        default=None,
+        description="With corrections: the hash of the provider's record before them, so a "
+        "later change by the provider can be told apart from a change of correction.",
+    )
 
 
 class Gap(CanonicalModel):

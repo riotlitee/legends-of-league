@@ -4,8 +4,9 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
 
+from lol_ingest.corrections import Outcome
 from lol_ingest.edition_data import Issue
-from lol_ingest.merge import MergeResult
+from lol_ingest.merge import CORRECTION, Change, MergeResult
 from lol_ingest.models import Gap
 
 RECORD_TYPES = ("edition", "series", "game", "stats", "roster", "group", "placement")
@@ -24,6 +25,8 @@ class EditionReport:
     issues: list[Issue] = field(default_factory=list)
     gaps: list[Gap] = field(default_factory=list)
     new_entities: list[str] = field(default_factory=list)
+    # Each of the edition's corrections in data/overrides: applied, no-effect or failed.
+    corrections: dict[str, Outcome] = field(default_factory=dict)
     files_changed: bool = False
     # An upcoming edition with its first result: its status was set to live.
     started: bool = False
@@ -37,6 +40,13 @@ class EditionReport:
     @property
     def warnings(self) -> list[Issue]:
         return [issue for issue in self.issues if issue.level == "warning"]
+
+    @property
+    def corrected(self) -> list[Change]:
+        """Changes written because a correction was added, changed or withdrawn."""
+        if self.merge is None:
+            return []
+        return [change for change in self.merge.applied if change.reason == CORRECTION]
 
     def counts(self) -> dict[str, dict[str, int]]:
         table = {kind: Counter[str]() for kind in RECORD_TYPES}
@@ -90,6 +100,18 @@ def render_markdown(reports: list[EditionReport]) -> str:
                 out.append("| Record | Change | Reason |\n| --- | --- | --- |")
                 out += [f"| `{c.key}` | {c.kind} | {c.reason} |" for c in report.merge.blocked]
                 out.append("")
+            if report.corrected:
+                applied = sorted(k for k, v in report.corrections.items() if v == "applied")
+                out.append("### ✏️ Corrections\n")
+                out.append(
+                    "These changes come from reviewed corrections in "
+                    f"`data/overrides/{report.edition}.yaml`"
+                    + (f" ({', '.join(f'`{a}`' for a in applied)})" if applied else "")
+                    + ", not from the provider.\n"
+                )
+                out.append("| Record | Change |\n| --- | --- |")
+                out += [f"| `{c.key}` | {c.kind} |" for c in report.corrected]
+                out.append("")
             forced = [c for c in report.merge.applied if c.reason == "--force"]
             if forced:
                 out.append(
@@ -142,6 +164,8 @@ def render_json(reports: list[EditionReport]) -> dict[str, Any]:
             for report in reports
             if report.merge and report.status not in ("live", "upcoming")
         )
+        # A correction's data change is reviewed once, in the PR that first writes it.
+        and not any(report.corrected for report in reports if report.status == "completed")
         and not any(
             change.reason == "--force"
             for report in reports
@@ -152,6 +176,7 @@ def render_json(reports: list[EditionReport]) -> dict[str, Any]:
         "started": [report.edition for report in reports if report.started],
         "completed": [report.edition for report in reports if report.completed],
         "blocked": sum(len(report.merge.blocked) for report in reports if report.merge),
+        "corrected": sum(len(report.corrected) for report in reports),
         "forced": sum(
             1
             for report in reports
@@ -176,6 +201,7 @@ def render_json(reports: list[EditionReport]) -> dict[str, Any]:
                 "warnings": len(report.warnings),
                 "gaps": len(report.gaps),
                 "newEntities": report.new_entities,
+                "corrections": report.corrections,
             }
             for report in reports
         ],

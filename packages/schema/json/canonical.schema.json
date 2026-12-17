@@ -701,11 +701,20 @@
           "type": "string"
         },
         "provider": {
-          "enum": [
-            "leaguepedia",
-            "lolesports"
+          "anyOf": [
+            {
+              "enum": [
+                "leaguepedia",
+                "lolesports"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
           ],
-          "type": "string"
+          "default": null,
+          "description": "Empty for a record that only a correction supplies."
         },
         "ref": {
           "description": "Provider identifier of the source row(s).",
@@ -725,11 +734,37 @@
             "provisional"
           ],
           "type": "string"
+        },
+        "corrections": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "IDs of the corrections in data/overrides that changed the record, in order."
+        },
+        "providerHash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "With corrections: the hash of the provider's record before them, so a later change by the provider can be told apart from a change of correction."
         }
       },
       "required": [
         "key",
-        "provider",
         "ref",
         "hash",
         "importRun",

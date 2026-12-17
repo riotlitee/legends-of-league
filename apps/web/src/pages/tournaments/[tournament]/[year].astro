@@ -16,6 +16,7 @@ import {
   teamLabels,
   tournamentName,
 } from "../../../lib/archive";
+import { correctedKeys, overridesUrl } from "../../../lib/corrections";
 import { withBase } from "../../../lib/paths";
 import { isUnderway } from "../../../lib/phase";
 import { finalScore } from "../../../lib/format";
@@ -47,6 +48,7 @@ const summary = editionSummary(bundle);
 const editionPhase = phase(bundle);
 const underway = isUnderway(editionPhase);
 const gaps = bundle.provenance.gaps ?? [];
+const corrected = correctedKeys(bundle.provenance).length;
 
 function sourceLabel(url: string): string {
   const { hostname, pathname } = new URL(url);
@@ -171,6 +173,15 @@ function sourceLabel(url: string): string {
         {gaps.length === 0
           ? "No known gaps in this edition's data."
           : `${gaps.length} known gaps in this edition's data.`}
+        {corrected > 0 && (
+          <>
+            {" "}
+            <a class="link" href={overridesUrl(bundle.edition.id)}>
+              {corrected === 1 ? "1 record" : `${corrected} records`} corrected by hand
+            </a>
+            .
+          </>
+        )}
       </p>
     </section>
   </div>

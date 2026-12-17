@@ -2,6 +2,7 @@
 import { editionCoverage } from "@lol/data";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { archive, editionsNewestFirst, paths, ruleset } from "../lib/archive";
+import { REPO_URL } from "../lib/corrections";
 import { percent } from "../lib/format";
 
 const rows = editionsNewestFirst.map((bundle) => ({
@@ -24,7 +25,7 @@ const summary =
   `${totals.expectedGames} games recorded (${percent(totals.games, totals.expectedGames)}). ` +
   `Drafts for ${percent(totals.gamesWithDraft, totals.games)} and full player statistics for ` +
   `${percent(totals.gamesWithStats, totals.games)} of recorded games.`;
-const repo = "https://github.com/zhenga8533/legends-of-league";
+const repo = REPO_URL;
 ---
 
 <BaseLayout
@@ -57,6 +58,15 @@ const repo = "https://github.com/zhenga8533/legends-of-league";
         Every change arrives through a reviewed pull request. Records keep their provider reference,
         and changes to verified records or removals are blocked unless reviewed. Missing data is
         marked as a gap, never filled in.
+      </p>
+      <p>
+        Where Leaguepedia has something wrong or missing, the fix goes to Leaguepedia when possible.
+        Otherwise a reviewed correction in the{" "}
+        <a class="link" href={`${repo}/tree/main/data/overrides`}>
+          overrides folder
+        </a>{" "}
+        changes the record, with its reason and sources, and the edition and match pages say which
+        records were corrected.
       </p>
     </section>
 

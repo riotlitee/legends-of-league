@@ -26,7 +26,9 @@ For each edition selected from [`data/editions.yaml`](../data/editions.yaml):
    - Games: sides agree with player stats.
    - Completed editions have every result.
    - Errors stop the run before anything is written. Warnings go in the report.
-4. **Merge** with the committed edition:
+4. **Correct.** Reviewed corrections from `data/overrides/<edition>.yaml` are applied to the
+   normalized records (see [Corrections](#corrections)), and the result is validated.
+5. **Merge** with the committed edition:
 
    | Situation                             | Default                     | With `--force` |
    | ------------------------------------- | --------------------------- | -------------- |
@@ -37,9 +39,10 @@ For each edition selected from [`data/editions.yaml`](../data/editions.yaml):
 
    Records of completed editions are `verified`; records of upcoming or live editions are
    `provisional`. Blocked changes are listed in the report and labelled on the PR. They are
-   never written, so the rest of the import is unaffected.
+   never written, so the rest of the import is unaffected. A difference that only a correction
+   makes, while the provider's own record is unchanged, is applied without `--force`.
 
-5. **Write** atomically. The edition is written to a staging directory and swapped into place,
+6. **Write** atomically. The edition is written to a staging directory and swapped into place,
    along with a log in `data/_meta/import-runs/`. Output is deterministic, so re-running against
    unchanged provider data produces no diff and no PR.
 
@@ -142,6 +145,49 @@ rounds being drawn and places being decided all apply as ordinary updates.
 
 The repository needs **Allow auto-merge** enabled in its settings for live PRs to merge
 themselves.
+
+## Corrections
+
+Fix wrong data on Leaguepedia when you can: the next import picks it up. For what can't be fixed
+there, a reviewed correction in `data/overrides/<tournament>-<year>.yaml` (the edition's slug in
+`data/editions.yaml`) changes the records on every import:
+
+```yaml
+# An illustration of the format, not a real correction.
+corrections:
+  - id: worlds-2024-final-patch # unique across every file; provenance refers to it
+    author: your-github-name
+    date: "2026-12-17"
+    reason: Why Leaguepedia's value is wrong, and what the source shows.
+    sources: [https://example.org/patch-notes] # at least one, so it can be checked
+    set:
+      record: series:ser:worlds-2024-knockout-finals-01
+      fields:
+        patch: { from: "14.18", to: "14.19" } # camelCase, as in the JSON files
+```
+
+A correction does exactly one of these:
+
+- `set` changes fields of a record. `from` is the provider's value it replaces (`null` for an
+  empty field). If the provider later has another value, the import stops with
+  `correction-stale` instead of hiding the change. If the provider has the corrected value, the
+  report warns `correction-redundant`, and the correction can be deleted.
+- `add` adds a record the provider lacks, under its kind: `series`, `game`, `stats`, `roster`,
+  `group` or `placement`. It is an error (`correction-conflict`) once the provider has a
+  different record with the same key.
+- `remove` takes out a record by its key.
+
+Record keys are the ones in `provenance.json`. Values are checked like any provider record, and
+the edition is validated after corrections. A corrected record's provenance lists the
+correction IDs, and `providerHash` keeps the provider's version, so later provider changes to
+other fields are still blocked as usual. The site marks corrected records on the edition and
+match pages.
+
+To make one: open a PR that adds the correction. CI's `validate` warns `correction-pending`
+until an import writes it; after merging, run the import workflow with `refresh` for the
+edition (live editions pick it up on the next live sync). That data PR lists the corrections it
+applied, and for a completed edition it waits for review. Deleting a correction restores the
+provider's value on the next import, the same way.
 
 ## Organization lineage
 

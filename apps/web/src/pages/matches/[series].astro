@@ -14,6 +14,7 @@ import {
   teamTag,
   tournamentName,
 } from "../../lib/archive";
+import { correctedKeys, overridesUrl } from "../../lib/corrections";
 
 export function getStaticPaths() {
   return archive.editions.flatMap((bundle) =>
@@ -34,6 +35,14 @@ const leaguepediaPage = bundle.edition.externalRefs?.find((r) => r.key === "Over
 const status = (bundle.provenance.records ?? []).find(
   (r) => r.key === `series:${series.id}`,
 )?.status;
+const gameIds = new Set(games.map((view) => view.game.id));
+const corrected = correctedKeys(
+  bundle.provenance,
+  (key) =>
+    key === `series:${series.id}` ||
+    gameIds.has(key.replace(/^game:/, "")) ||
+    gameIds.has(key.replace(/^stats:/, "").split("/")[0]),
+).length;
 ---
 
 <BaseLayout
@@ -224,5 +233,14 @@ const status = (bundle.provenance.records ?? []).find(
       "Leaguepedia"
     )}
     {status && <> · record status: {status}</>}
+    {corrected > 0 && (
+      <>
+        {" "}
+        ·{" "}
+        <a class="link" href={overridesUrl(bundle.edition.id)}>
+          {corrected === 1 ? "1 record" : `${corrected} records`} corrected by hand
+        </a>
+      </>
+    )}
   </p>
 </BaseLayout>

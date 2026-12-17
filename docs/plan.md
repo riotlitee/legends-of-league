@@ -130,10 +130,11 @@ legends-of-league/
 - `data/overrides/*.yaml` holds manual, reviewed corrections. Each has an author and reason, and they are applied after provider data. This is how "versioned corrections" work.
 - `data/_meta/import-runs/*.json` holds a compact log of every import run.
 
-*As built:* there is no `data/overrides/` or `data/mappings/` yet. Identities are minted from
-Leaguepedia page names, with redirects and renames resolved through its tables (`lol-ingest
-lineage`), and corrections are made at the source on Leaguepedia. Provenance statuses are
-`verified` and `provisional`, with gaps listed separately.
+*As built:* there is no `data/mappings/`. Identities are minted from Leaguepedia page names,
+with redirects and renames resolved through its tables (`lol-ingest lineage`). Corrections are
+made at the source on Leaguepedia when possible, and otherwise in `data/overrides/<edition>.yaml`
+(see [ingestion.md](ingestion.md#corrections)). Provenance statuses are `verified` and
+`provisional`, with gaps listed separately and corrections named on the records they change.
 
 **Rulesets** (`rulesets/worlds/2023-swiss.json`, …) describe a pipeline of stages built from format primitives (listed in §5), with per-match series-length rules and tiebreaker policies. Editions reference a ruleset by ID and version, so a new format means a new ruleset file and no code change. The exception is a genuinely new primitive.
 

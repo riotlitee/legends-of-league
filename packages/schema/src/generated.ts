@@ -234,7 +234,10 @@ export interface ProvenanceRecord {
    * Record key, e.g. 'series:ser:worlds-2024-swiss-round-1-01'.
    */
   key: string;
-  provider: "leaguepedia" | "lolesports";
+  /**
+   * Empty for a record that only a correction supplies.
+   */
+  provider?: ("leaguepedia" | "lolesports") | null;
   /**
    * Provider identifier of the source row(s).
    */
@@ -248,6 +251,14 @@ export interface ProvenanceRecord {
    */
   importRun: string;
   status: "verified" | "provisional";
+  /**
+   * IDs of the corrections in data/overrides that changed the record, in order.
+   */
+  corrections?: string[] | null;
+  /**
+   * With corrections: the hash of the provider's record before them, so a later change by the provider can be told apart from a change of correction.
+   */
+  providerHash?: string | null;
 }
 /**
  * A competitive region during one era. Splits and merges (e.g. NA + BR + LAT into LTA)
