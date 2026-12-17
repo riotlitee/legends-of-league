@@ -1,5 +1,5 @@
 import { PRE_EVENT_ITERATIONS } from "./constants";
-import { OddsTable } from "./OddsTable";
+import { OddsResult } from "./OddsResult";
 import type { EditionPayload } from "./payload";
 import type { Scenario } from "./scenario";
 import type { MonteCarloState } from "./useMonteCarlo";
@@ -73,21 +73,21 @@ export function OddsSection({
       </div>
       {montecarlo.state.status === "error" && <p role="alert">{montecarlo.state.message}</p>}
       {montecarlo.state.status === "done" ? (
-        <OddsTable
+        <OddsResult
           result={montecarlo.state.result}
           payload={payload}
           ratings={ratings}
           caption={`This scenario, ${montecarlo.state.result.iterations.toLocaleString("en")} simulations (seed ${montecarlo.state.scenario.seed})`}
         />
       ) : payload.forecast ? (
-        <OddsTable
+        <OddsResult
           result={payload.forecast}
           payload={payload}
           ratings={payload.ratings}
           caption={`Live forecast: ${PRE_EVENT_ITERATIONS.toLocaleString("en")} simulations from every result so far, with Elo ratings from before the event`}
         />
       ) : (
-        <OddsTable
+        <OddsResult
           result={payload.preEvent}
           payload={payload}
           ratings={payload.ratings}

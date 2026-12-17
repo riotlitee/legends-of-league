@@ -155,5 +155,10 @@ The Studio runs the same engine in the browser, under `apps/web/src/studio/`.
 - **Monte Carlo** runs in a Web Worker (`worker.ts`) in chunks of 250 seeded runs. Chunks
   report progress and merge exactly, so the page stays responsive. An e2e test checks that the
   main thread never stalls during a 10,000-run batch.
+- **Placements:** the odds table sketches each team's final-place distribution, and a panel
+  beside it gives the selected team's share of each place, with a table of every team's shares.
+  Shared places stay one range (3rd–4th). Where shared ties make ranges overlap (2013–2022
+  groups: 9th, 9th–11th, 10th–15th, …), they merge into one tier (9th–16th) that lists the exact
+  ranges (`placements.ts`).
 - **Labelling:** a persistent banner marks the page as simulated, and every match shows
   whether it is _Real_, _Picked_ or _Sim_.

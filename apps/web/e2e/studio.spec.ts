@@ -194,3 +194,68 @@ test("switching edition never shows the previous edition's data", async ({ page 
   );
   expect(headings).toEqual([null, "One simulated 2024 Mid-Season Invitational"]);
 });
+
+test("odds show each team's simulated placement distribution", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto("/simulate/#ed=worlds-2024");
+  await expect(champion(page)).toBeVisible();
+  await page.getByRole("combobox", { name: /^Simulations/ }).selectOption("1000");
+  await page.getByRole("button", { name: "Run this scenario" }).click();
+  const table = page.getByRole("table", { name: /This scenario, 1,000 simulations/ });
+  await expect(table).toBeVisible({ timeout: 60_000 });
+
+  const sum = async (cells: import("@playwright/test").Locator) =>
+    (await cells.allTextContents()).reduce((total, text) => total + (parseFloat(text) || 0), 0);
+
+  // Every team has a miniature; picking one shows its places, adding up to every run.
+  const sparks = table.getByTestId("place-spark");
+  await expect(sparks).toHaveCount(20);
+  await expect(sparks.first()).toHaveAttribute("aria-pressed", "true");
+  const second = sparks.nth(1);
+  const name = (await second.getAttribute("aria-label"))!.replace(
+    /: show simulated placements$/,
+    "",
+  );
+  await second.click();
+  await expect(second).toHaveAttribute("aria-pressed", "true");
+  const panel = page.getByRole("region", { name: "Simulated final places" });
+  await expect(panel.getByLabel("Team")).toHaveValue(/^team:/);
+  const chart = panel.getByRole("list", { name: `${name}: simulated final places` });
+  await expect(chart.getByRole("listitem")).toHaveCount(9);
+  await expect(chart.getByRole("listitem").first()).toContainText("1st");
+  expect(await sum(chart.locator("li > span:last-child"))).toBeCloseTo(100, 0);
+
+  // The readout gives the chance of a place or better, on keyboard focus as on hover.
+  await chart.getByRole("listitem").last().focus();
+  await expect(panel.getByTestId("placement-readout")).toHaveText(
+    /^100\.0% chance of 19th–20th place or better$/,
+  );
+
+  // The table view has every team's places, each row adding up to every run.
+  await page.getByText("Show every team's simulated places").click();
+  const rows = page
+    .getByRole("table", { name: /Simulated final places by team/ })
+    .locator("tbody tr");
+  await expect(rows).toHaveCount(20);
+  for (const row of await rows.all()) expect(await sum(row.locator("td"))).toBeCloseTo(100, 0);
+
+  const { violations } = await new AxeBuilder({ page })
+    .include("section[aria-labelledby=odds]")
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.length} × ${v.help}`)).toEqual([]);
+});
+
+test("shared group ties merge into one tier and keep their exact places", async ({ page }) => {
+  await page.goto("/simulate/#ed=worlds-2019");
+  const chart = page.getByTestId("placement-chart");
+  await expect(chart.getByRole("listitem")).toHaveText([
+    /^1st/,
+    /^2nd/,
+    /^3rd–4th/,
+    /^5th–8th/,
+    /^9th–16th.*\n?.*9th [\d.]+%/s,
+    /^17th–20th/,
+    /^21st–24th/,
+  ]);
+});
