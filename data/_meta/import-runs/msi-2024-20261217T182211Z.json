@@ -1,0 +1,40 @@
+{
+  "run": "msi-2024-20261217T182211Z",
+  "at": "2026-12-17T18:22:11.973671+00:00",
+  "operation": "refresh",
+  "force": false,
+  "summary": {
+    "edition": "msi-2024",
+    "operation": "refresh",
+    "provider": "leaguepedia",
+    "snapshotSha256": "a1b614dda88fb797d216b5b4531cc05c797c398fdb6a53dcf1e808b43dbb7540",
+    "filesChanged": true,
+    "counts": {
+      "edition": {},
+      "series": {},
+      "game": {},
+      "stats": {},
+      "roster": {},
+      "group": {
+        "added": 8
+      },
+      "placement": {}
+    },
+    "unchanged": 981,
+    "blocked": [],
+    "errors": [],
+    "warnings": 0,
+    "gaps": 0,
+    "newEntities": [],
+    "corrections": {
+      "msi-2024-group-t1": "applied",
+      "msi-2024-group-flyquest": "applied",
+      "msi-2024-group-psg-talon": "applied",
+      "msi-2024-group-estral-esports": "applied",
+      "msi-2024-group-top-esports": "applied",
+      "msi-2024-group-fnatic": "applied",
+      "msi-2024-group-gam-esports": "applied",
+      "msi-2024-group-loud": "applied"
+    }
+  }
+}
