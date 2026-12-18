@@ -1,7 +1,7 @@
 import { idSlug } from "@lol/data";
 import type { Provenance } from "@lol/schema";
 
-export const REPO_URL = "https://github.com/zhenga8533/legends-of-league";
+export const REPO_URL = "https://github.com/riotlitee/legends-of-league";
 
 /** The reviewed corrections file of an edition, which holds each correction's reason and source. */
 export function overridesUrl(editionId: string): string {
